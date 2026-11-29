@@ -2,451 +2,572 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>יצירת קובץ מניינים - מניינים קרובים</title>
 <style>
   :root {
-    --bg: #101418;
-    --card: #1b2128;
-    --card-border: #2a323c;
-    --accent: #00897B;
-    --accent-dark: #00695C;
-    --text: #f0f0f0;
-    --text-dim: #9aa4af;
-    --danger: #c0392b;
+    --bg: #F4FBF8; --card: #FFFFFF; --soft: #E6EEEB; --border: #C9D6D2;
+    --primary: #006A60; --primary-h: #00574F; --on-primary: #FFFFFF;
+    --tonal: #CCE8E2; --on-tonal: #06201C;
+    --text: #171D1B; --dim: #4F5A57; --danger: #BA1A1A; --warn: #8A5A00; --ok: #0B6B3A;
+    --shadow: 0 1px 3px rgba(0,0,0,.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0F1514; --card: #1C2321; --soft: #262E2C; --border: #3A4643;
+      --primary: #53DBC9; --primary-h: #3AB5A5; --on-primary: #00201C;
+      --tonal: #2F4B47; --on-tonal: #CDE8E2;
+      --text: #DDE4E1; --dim: #A9B4B0; --danger: #FF8A80; --warn: #FFC260; --ok: #7BE0A5;
+      --shadow: none;
+    }
   }
   * { box-sizing: border-box; }
-  body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: "Segoe UI", Arial, sans-serif;
-    margin: 0;
-    padding: 20px;
-  }
-  h1 { font-size: 22px; margin-bottom: 4px; }
-  p.subtitle { color: var(--text-dim); margin-top: 0; margin-bottom: 20px; font-size: 14px; }
-  .global-box {
-    background: var(--card);
-    border: 1px solid var(--card-border);
-    border-radius: 10px;
-    padding: 14px 16px;
-    margin-bottom: 20px;
-  }
-  .shul-card {
-    background: var(--card);
-    border: 1px solid var(--card-border);
-    border-radius: 10px;
-    padding: 16px;
-    margin-bottom: 16px;
-  }
-  .shul-card-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 10px;
-  }
-  .shul-card-header h3 { margin: 0; font-size: 16px; }
-  label { display: block; font-size: 13px; color: var(--text-dim); margin-bottom: 4px; margin-top: 10px; }
-  input[type="text"], select, input[type="time"] {
-    width: 100%;
-    padding: 8px;
-    border-radius: 6px;
-    border: 1px solid var(--card-border);
-    background: #0d1116;
-    color: var(--text);
-    font-size: 14px;
-  }
-  .prayer-cell { display: flex; flex-direction: column; gap: 4px; }
-  .prayer-extra-label { font-size: 11px; margin-top: 4px; }
-  .prayer-extra-label input { font-size: 12px; padding: 6px; }
-  .times-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 10px;
-    margin-top: 6px;
-  }
-  .day-block {
-    background: #12171d;
-    border-radius: 8px;
-    padding: 10px;
-    margin-top: 10px;
-  }
-  .day-block h4 { margin: 0 0 6px 0; font-size: 13px; color: var(--accent); }
-  .day-block p.day-note { margin: 0 0 8px; font-size: 11px; color: var(--text-dim); }
-  button {
-    cursor: pointer;
-    border: none;
-    border-radius: 8px;
-    padding: 10px 16px;
-    font-size: 14px;
-    color: #fff;
-  }
-  .btn-add { background: var(--accent); }
-  .btn-add:hover { background: var(--accent-dark); }
-  .btn-remove { background: var(--danger); padding: 6px 12px; font-size: 12px; }
-  .btn-download {
-    background: var(--accent);
-    width: 100%;
-    padding: 14px;
-    font-size: 16px;
-    font-weight: bold;
-    margin-top: 10px;
-  }
-  .btn-download:hover { background: var(--accent-dark); }
-  .actions { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
-  #status { margin-top: 10px; font-size: 13px; color: var(--accent); min-height: 18px; }
-  .import-box {
-    background: var(--card);
-    border: 1px dashed var(--card-border);
-    border-radius: 10px;
-    padding: 14px 16px;
-    margin-bottom: 20px;
-  }
-  .import-box h3 { margin: 0 0 8px 0; font-size: 14px; }
-  .import-box p { margin: 0 0 10px 0; font-size: 12px; color: var(--text-dim); }
-  .btn-import { background: #3a4552; }
-  .btn-import:hover { background: #4a5766; }
-  input[type="file"] { color: var(--text); font-size: 13px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 "Segoe UI", Arial, sans-serif; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 16px 14px 120px; }
+  header.top { background: var(--primary); color: var(--on-primary); padding: 18px 14px; }
+  header.top .in { max-width: 860px; margin: 0 auto; }
+  header.top h1 { margin: 0; font-size: 22px; }
+  header.top p { margin: 4px 0 0; opacity: .92; font-size: 14px; }
+
+  .steps { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 6px; }
+  .step { display: flex; align-items: center; gap: 8px; background: var(--card); border: 1px solid var(--border);
+          border-radius: 999px; padding: 6px 14px 6px 10px; font-size: 14px; }
+  .step b { background: var(--primary); color: var(--on-primary); width: 24px; height: 24px; border-radius: 50%;
+            display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin: 14px 0; box-shadow: var(--shadow); }
+  .card h2 { margin: 0 0 4px; font-size: 18px; color: var(--primary); }
+  .hint { color: var(--dim); font-size: 13px; margin: 2px 0 8px; }
+  label { display: block; font-size: 14px; font-weight: 600; margin: 12px 0 4px; }
+  input[type=text], input[type=number], input[type=time], select, textarea {
+    width: 100%; padding: 10px 12px; font-size: 16px; border-radius: 10px; border: 1.5px solid var(--border);
+    background: var(--bg); color: var(--text); font-family: inherit; }
+  input:focus, select:focus, textarea:focus { outline: 3px solid var(--tonal); border-color: var(--primary); }
+  input.bad { border-color: var(--danger); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 140px; }
+
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 999px; padding: 10px 18px; min-height: 44px;
+           background: var(--tonal); color: var(--on-tonal); font-weight: 600; }
+  button:hover { filter: brightness(.96); }
+  button:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+  button.primary { background: var(--primary); color: var(--on-primary); }
+  button.danger { background: transparent; color: var(--danger); border: 1.5px solid var(--danger); }
+  button.ghost { background: transparent; color: var(--primary); border: 1.5px solid var(--border); }
+  button.small { min-height: 34px; padding: 4px 12px; font-size: 14px; }
+  button.icon { min-height: 36px; width: 36px; padding: 0; font-size: 18px; border-radius: 50%; }
+
+  .shul { border: 1.5px solid var(--border); border-radius: 16px; background: var(--card); margin: 14px 0; overflow: hidden; box-shadow: var(--shadow); }
+  .shul-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; background: var(--soft); }
+  .shul-head .ttl { flex: 1; min-width: 0; }
+  .shul-head .ttl strong { display: block; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shul-head .ttl span { font-size: 13px; color: var(--dim); }
+  .chev { transition: transform .15s; font-size: 14px; color: var(--dim); }
+  .shul.open .chev { transform: rotate(180deg); }
+  .shul-body { display: none; padding: 4px 14px 16px; }
+  .shul.open .shul-body { display: block; }
+  .shul-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--border); }
+
+  .tabs { display: flex; gap: 6px; margin: 16px 0 10px; background: var(--soft); padding: 4px; border-radius: 999px; }
+  .tab { flex: 1; text-align: center; padding: 8px 6px; border-radius: 999px; background: transparent; min-height: 40px; font-weight: 600; color: var(--dim); }
+  .tab.on { background: var(--primary); color: var(--on-primary); }
+  .tab .cnt { font-size: 12px; opacity: .85; }
+
+  .same { display: flex; align-items: center; gap: 10px; background: var(--soft); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; font-size: 14px; }
+  .same input { width: 22px; height: 22px; accent-color: var(--primary); }
+
+  .prayer { border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; margin: 10px 0; }
+  .prayer h4 { margin: 0 0 6px; font-size: 16px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .empty { color: var(--dim); font-size: 14px; padding: 4px 0 8px; }
+  .time-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--soft); border-radius: 12px; padding: 8px; margin: 6px 0; }
+  .time-row select { flex: 0 1 auto; width: auto; min-width: 130px; padding: 8px; font-size: 15px; }
+  .time-row .tval { flex: 0 0 auto; }
+  .time-row input[type=time] { width: 120px; padding: 8px; }
+  .time-row input[type=number] { width: 84px; padding: 8px; }
+  .time-row .note { flex: 1 1 140px; padding: 8px; font-size: 14px; }
+  .time-row .res { font-size: 13px; color: var(--dim); flex-basis: 100%; }
+  .quick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .quick button { background: var(--card); border: 1px solid var(--border); color: var(--text); font-weight: 500; }
+
+  .msgs { margin: 10px 0; }
+  .msg { padding: 10px 12px; border-radius: 12px; margin: 6px 0; font-size: 14px; }
+  .msg.err { background: color-mix(in srgb, var(--danger) 14%, var(--card)); color: var(--danger); }
+  .msg.warn { background: color-mix(in srgb, var(--warn) 14%, var(--card)); color: var(--warn); }
+  .msg.ok { background: color-mix(in srgb, var(--ok) 14%, var(--card)); color: var(--ok); }
+
+  .bar { position: fixed; inset-inline: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--border); padding: 10px 14px; z-index: 5; }
+  .bar .in { max-width: 860px; margin: 0 auto; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .bar .sum { flex: 1 1 160px; font-size: 14px; color: var(--dim); }
+  .bar button.primary { flex: 0 0 auto; font-size: 17px; padding: 12px 24px; }
+
+  details { margin: 10px 0; }
+  summary { cursor: pointer; font-weight: 600; color: var(--primary); padding: 6px 0; }
+  pre { direction: ltr; text-align: left; background: var(--soft); padding: 12px; border-radius: 12px; overflow: auto; max-height: 340px; font-size: 13px; }
+  .toast { position: fixed; bottom: 84px; inset-inline: 14px; margin: 0 auto; max-width: 420px; background: var(--text); color: var(--bg);
+           padding: 12px 16px; border-radius: 14px; display: none; align-items: center; gap: 12px; z-index: 10; }
+  .toast.show { display: flex; }
+  .toast button { background: transparent; color: var(--primary-h); padding: 4px 10px; min-height: 30px; text-decoration: underline; }
+  @media (prefers-color-scheme: dark) { .toast button { color: var(--primary-h); } }
+  @media (max-width: 520px) { .time-row select { flex: 1 1 100%; } }
 </style>
 </head>
 <body>
 
-<h1>יצירת קובץ מניינים</h1>
-<p class="subtitle">
-  מזינים כאן את כל בתי הכנסת והמניינים באזור שלכם, ובסוף מורידים קובץ JSON
-  אחד לטעינה באפליקציית "מניינים קרובים". אפשר להשאיר ריק כל שדה שעה שלא
-  רלוונטי לבית כנסת מסוים.
-</p>
+<header class="top"><div class="in">
+  <h1>🕍 יצירת קובץ מניינים</h1>
+  <p>ממלאים בתי כנסת ושעות תפילה, ומורידים קובץ אחד לטעינה באפליקציה "מניינים קרובים". הכול נשמר אוטומטית בדפדפן.</p>
+</div></header>
 
-<div class="import-box">
-  <h3>📂 יבוא קובץ JSON קיים לעריכה</h3>
-  <p>בוחרים קובץ minyanim.json שכבר יצרתם בעבר - הטופס יתמלא אוטומטית עם כל בתי הכנסת שבו, כדי שאפשר יהיה לערוך/להוסיף בלי להתחיל מאפס.</p>
-  <input type="file" id="importFile" accept="application/json,.json,.txt">
-  <button class="btn-import" onclick="importJsonFile()">טעינת הקובץ לעריכה</button>
-</div>
+<div class="wrap">
 
-<div class="global-box">
-  <label>שם המתחם/האזור (אופציונלי - יוצג ככותרת משנה באפליקציה)</label>
-  <input type="text" id="globalLocation" placeholder='לדוגמה: השכונה שלכם'>
-
-  <label>קואורדינטות - קו רוחב ואורך (רק אם משתמשים בזמנים לפי שקיעה/נץ)</label>
-  <select id="citySelect" onchange="applyCityPreset()" style="margin-bottom:8px;">
-    <option value="">-- בחירת עיר מהרשימה (ממלא אוטומטית) --</option>
-  </select>
-  <div style="display:flex; gap:10px;">
-    <input type="text" id="globalLat" placeholder="קו רוחב, למשל 31.9">
-    <input type="text" id="globalLon" placeholder="קו אורך, למשל 34.8">
+  <div class="steps">
+    <div class="step"><b>1</b> פרטי המקום</div>
+    <div class="step"><b>2</b> בתי כנסת ושעות</div>
+    <div class="step"><b>3</b> הורדה לאפליקציה</div>
   </div>
-  <p class="day-note" style="margin-top:6px;">
-    אפשר למצוא את הקואורדינטות של המקום שלכם ב-Google Maps: לוחצים לחיצה
-    ארוכה על המקום במפה, והמספרים שמופיעים למעלה הם קו הרוחב וקו האורך.
-    נדרש רק אם רוצים למלא שדה שעה כמו "שקיעה-20" (ראו הסבר ליד כל שדה שעה).
-  </p>
+
+  <div class="card">
+    <h2>📂 יש לכם כבר קובץ?</h2>
+    <p class="hint">בוחרים קובץ minyanim.json קיים והוא נטען לעריכה. אפשר גם לגרור אותו לכאן.</p>
+    <div class="row" style="align-items:center">
+      <input type="file" id="importFile" accept="application/json,.json,.txt" style="flex:1 1 220px">
+      <button class="ghost" id="btnImport" style="flex:0 0 auto">טעינה לעריכה</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>1. פרטי המקום</h2>
+    <label for="loc">שם השכונה / האזור <span class="hint" style="display:inline">(לא חובה, יוצג באפליקציה)</span></label>
+    <input type="text" id="loc" placeholder="לדוגמה: רמת שלמה, ירושלים">
+
+    <label for="city">מיקום <span class="hint" style="display:inline">(נחוץ רק לשעות לפי שקיעה / נץ)</span></label>
+    <select id="city"><option value="">— בחירת עיר מהרשימה —</option></select>
+    <details>
+      <summary>הזנת קואורדינטות ידנית</summary>
+      <div class="row">
+        <div><label for="lat">קו רוחב</label><input type="text" id="lat" inputmode="decimal" placeholder="31.9"></div>
+        <div><label for="lon">קו אורך</label><input type="text" id="lon" inputmode="decimal" placeholder="34.8"></div>
+      </div>
+      <p class="hint">ב-Google Maps: לחיצה ארוכה על המקום במפה מציגה את המספרים למעלה.</p>
+    </details>
+    <div id="coordState" class="hint"></div>
+  </div>
+
+  <div class="card" style="padding-bottom:6px">
+    <h2>2. בתי כנסת ושעות</h2>
+    <p class="hint">לכל בית כנסת: בוחרים יום (חול / שישי / שבת), ומוסיפים שעה לכל תפילה. אפשר שעה קבועה או "20 דקות לפני השקיעה".</p>
+    <div id="shuls"></div>
+    <div style="margin:10px 0 10px"><button class="primary" id="btnAdd">＋ הוספת בית כנסת</button></div>
+  </div>
+
+  <div class="card">
+    <h2>3. בדיקה והורדה</h2>
+    <div id="msgs" class="msgs"></div>
+    <details>
+      <summary>👁 הצגת הקובץ שייווצר (JSON)</summary>
+      <pre id="preview"></pre>
+      <button class="ghost small" id="btnCopy">העתקה ללוח</button>
+    </details>
+    <p class="hint">אחרי ההורדה: באפליקציה ← הגדרות ← טעינת קובץ, ובוחרים את minyanim.json.</p>
+    <button class="danger small" id="btnReset">🗑 התחלה מחדש</button>
+  </div>
 </div>
 
-<div class="actions">
-  <button class="btn-add" onclick="addShul()">+ הוספת בית כנסת</button>
-</div>
+<div class="bar"><div class="in">
+  <div class="sum" id="sum"></div>
+  <button class="primary" id="btnDownload">⬇ הורדת הקובץ</button>
+</div></div>
 
-<div id="shulsContainer"></div>
-
-<button class="btn-download" onclick="downloadJson()">⬇ הורדת קובץ JSON לטעינה באפליקציה</button>
-<div id="status"></div>
+<div class="toast" id="toast"><span id="toastMsg"></span><button id="toastUndo">ביטול</button></div>
 
 <script>
-let shulCounter = 0;
-const PRAYERS = ['shacharit', 'mincha', 'arvit'];
-const PRAYER_LABELS = { shacharit: 'שחרית', mincha: 'מנחה', arvit: 'ערבית' };
-const DAYS = [
-  { prefix: 'wd', key: 'weekday', title: 'יום חול', note: '' },
-  { prefix: 'fr', key: 'friday', title: 'יום שישי', note: 'רק אם שונה מיום חול - שאר הימים ישתמשו ב"יום חול"' },
-  { prefix: 'sh', key: 'shabbat', title: 'שבת', note: '' },
+'use strict';
+var PRAYERS = [['shacharit','שחרית','🌅'],['mincha','מנחה','☀️'],['arvit','ערבית','🌙']];
+var DAYS = [['weekday','חול'],['friday','שישי'],['shabbat','שבת']];
+var MODES = [['fixed','שעה קבועה'],['before','לפני שקיעה'],['after','אחרי שקיעה'],['netz','אחרי הנץ']];
+var NUSACH = ['','אשכנז','ספרד','עדות המזרח','ליטאי','ע"מ','חב"ד','תימני','אחר'];
+var QUICK = {
+  shacharit: [['נץ','netz',0],['6:30','fixed','06:30'],['7:00','fixed','07:00'],['8:00','fixed','08:00']],
+  mincha:    [['20 לפני שקיעה','before',20],['15 לפני שקיעה','before',15],['13:30','fixed','13:30'],['שקיעה','before',0]],
+  arvit:     [['שקיעה+20','after',20],['שקיעה+30','after',30],['20:00','fixed','20:00'],['21:00','fixed','21:00']]
+};
+var CITIES = [
+  ['בני ברק',32.0807,34.8338],['ירושלים - רוממה',31.7876,35.2007],['ירושלים - רמת שלמה',31.8127,35.2225],
+  ['ירושלים - נווה יעקב',31.8319,35.2364],['ירושלים - גבעת שאול',31.7867,35.1926],['גבעת זאב',31.8642,35.1721],
+  ['אלעד',32.05,34.95],['תל אביב',32.0853,34.7818],['מודיעין עילית',31.9337,35.048],['ביתר עילית',31.6958,35.1172],
+  ['באר שבע',31.2518,34.7913],['נתיבות',31.4231,34.5895],['פתח תקווה',32.087,34.8882],['בית שמש',31.7469,34.9881],
+  ['אשדוד',31.8044,34.6553],['חיפה',32.794,34.9896],['צפת',32.9646,35.496],['טבריה',32.7959,35.5311],['רחובות',31.8928,34.8113]
 ];
-const CITY_PRESETS = [
-  { name: 'בני ברק', lat: 32.0807, lon: 34.8338 },
-  { name: 'בני ברק - מתחם הסופרים', lat: 32.0853, lon: 34.8321 },
-  { name: 'ירושלים - רוממה', lat: 31.7876, lon: 35.2007 },
-  { name: 'ירושלים - רמת שלמה', lat: 31.8127, lon: 35.2225 },
-  { name: 'ירושלים - נווה יעקב', lat: 31.8319, lon: 35.2364 },
-  { name: 'ירושלים - גבעת שאול', lat: 31.7867, lon: 35.1926 },
-  { name: 'גבעת זאב', lat: 31.8642, lon: 35.1721 },
-  { name: 'אלעד', lat: 32.0500, lon: 34.9500 },
-  { name: 'תל אביב', lat: 32.0853, lon: 34.7818 },
-  { name: 'מודיעין עילית', lat: 31.9337, lon: 35.0480 },
-  { name: 'באר שבע', lat: 31.2518, lon: 34.7913 },
-  { name: 'נתיבות', lat: 31.4231, lon: 34.5895 },
-  { name: 'פתח תקווה', lat: 32.0870, lon: 34.8882 }
-];
+var TIME_RE = /^\d{1,2}:\d{2}$/;
+var SUN_RE = /^(שקיעה|נץ|הנץ|shkia|sunset|netz|sunrise)\s*([+-]\s*\d+)?$/i;
+var STORE = 'minyanim-builder-v2';
 
-function populateCityPresets() {
-  const select = document.getElementById('citySelect');
-  CITY_PRESETS.forEach((city, idx) => {
-    const opt = document.createElement('option');
-    opt.value = idx;
-    opt.textContent = city.name;
-    select.appendChild(opt);
-  });
+var S = { location:'', lat:'', lon:'', shuls:[] };
+var uid = 0, lastDeleted = null, toastTimer = null;
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+/* ---------- מודל ---------- */
+function newDays(){ var d = {}; DAYS.forEach(function(x){ d[x[0]] = {shacharit:[],mincha:[],arvit:[]}; }); return d; }
+function newShul(){ return { id:++uid, name:'', nusach:'', open:true, tab:'weekday', fridayLikeWeekday:true, days:newDays() }; }
+function newTime(mode, val, note){ return { mode:mode||'fixed', val:val==null?'':val, note:note||'' }; }
+
+function parseItem(raw){
+  if (raw && typeof raw === 'object') { var t = parseTimeStr(String(raw.t||'').trim()); if (t) { t.note = String(raw.n||''); } return t; }
+  return parseTimeStr(String(raw).trim());
 }
-
-function applyCityPreset() {
-  const select = document.getElementById('citySelect');
-  if (select.value === '') return;
-  const city = CITY_PRESETS[parseInt(select.value, 10)];
-  document.getElementById('globalLat').value = city.lat;
-  document.getElementById('globalLon').value = city.lon;
-}
-
-const TIME_RE = /^\d{1,2}:\d{2}$/;
-const SUN_TOKEN_RE = /^(שקיעה|נץ|הנץ|shkia|sunset|netz|sunrise)\s*([+-]\s*\d+)?$/i;
-
-function dayBlockHtml(day, id) {
-  const cells = PRAYERS.map(prayer => `
-    <div>
-      <label>${PRAYER_LABELS[prayer]}</label>
-      <div class="prayer-cell">
-        <input type="text" id="${day.prefix}-${prayer}-${id}" placeholder="19:30 או שקיעה-20">
-        <div class="prayer-extra-label">
-          <input type="text" id="${day.prefix}-${prayer}-label-${id}" placeholder="תיאור הלכתי (למשל נץ החמה)">
-        </div>
-        <div class="prayer-extra-label">
-          <input type="text" id="${day.prefix}-${prayer}-extra-${id}" placeholder="שעות נוספות, מופרדות בפסיק">
-        </div>
-      </div>
-    </div>
-  `).join('');
-
-  return `
-    <div class="day-block">
-      <h4>${day.title}</h4>
-      ${day.note ? `<p class="day-note">${day.note}</p>` : ''}
-      <p class="day-note">שדה השעה מקבל גם שעה קבועה (19:30) וגם זמן יחסי לשקיעה/נץ (שקיעה-20, נץ+15) - דורש מילוי קואורדינטות למעלה.</p>
-      <div class="times-grid">${cells}</div>
-    </div>
-  `;
-}
-
-function addShul(prefill) {
-  shulCounter++;
-  const id = shulCounter;
-  const container = document.getElementById('shulsContainer');
-  const card = document.createElement('div');
-  card.className = 'shul-card';
-  card.id = 'shul-' + id;
-
-  card.innerHTML = `
-    <div class="shul-card-header">
-      <h3>בית כנסת #${id}</h3>
-      <button class="btn-remove" onclick="removeShul(${id})">מחיקה</button>
-    </div>
-
-    <label>שם בית הכנסת</label>
-    <input type="text" id="name-${id}" placeholder='לדוגמה: חניכי הישיבות - חברון'>
-
-    <label>נוסח</label>
-    <select id="nusach-${id}">
-      <option value="">לא צוין</option>
-      <option value="אשכנז">אשכנז</option>
-      <option value="ספרד">ספרד</option>
-      <option value="עדות המזרח">עדות המזרח</option>
-      <option value="ליטאי">ליטאי</option>
-      <option value="ע&quot;מ">ע"מ (ספרד/עדות המזרח מאוחד)</option>
-      <option value="חב&quot;ד">חב"ד</option>
-      <option value="אחר">אחר</option>
-    </select>
-
-    ${DAYS.map(day => dayBlockHtml(day, id)).join('')}
-  `;
-
-  container.appendChild(card);
-
-  if (prefill) {
-    document.getElementById('name-' + id).value = prefill.name || '';
-
-    const nusachSelect = document.getElementById('nusach-' + id);
-    const nusachValue = prefill.nusach || '';
-    const matchExists = Array.from(nusachSelect.options).some(o => o.value === nusachValue);
-    if (nusachValue && !matchExists) {
-      const opt = document.createElement('option');
-      opt.value = nusachValue;
-      opt.textContent = nusachValue;
-      nusachSelect.appendChild(opt);
-    }
-    if (nusachValue) nusachSelect.value = nusachValue;
-
-    const prayers = prefill.prayers || {};
-    DAYS.forEach(day => {
-      const dayObj = prayers[day.key] || {};
-      PRAYERS.forEach(prayer => {
-        const parts = splitPrayerValue(dayObj[prayer]);
-        document.getElementById(`${day.prefix}-${prayer}-${id}`).value = parts.time;
-        document.getElementById(`${day.prefix}-${prayer}-label-${id}`).value = parts.label;
-        document.getElementById(`${day.prefix}-${prayer}-extra-${id}`).value = parts.extras.join(', ');
-      });
-    });
+function parseTimeStr(s){
+  if (TIME_RE.test(s)) { var p = s.split(':'); return newTime('fixed', pad(p[0])+':'+p[1]); }
+  var m = s.match(SUN_RE);
+  if (m) {
+    var isNetz = /^(נץ|הנץ|netz|sunrise)$/i.test(m[1]);
+    var n = m[2] ? parseInt(m[2].replace(/\s/g,''),10) : 0;
+    if (isNetz) return newTime('netz', Math.abs(n)); // מקובל: נץ+N
+    return n < 0 ? newTime('before', -n) : newTime('after', n);
   }
+  return null;
+}
+function pad(n){ n = String(n); return n.length<2 ? '0'+n : n; }
+
+function parsePrayer(raw){
+  if (raw == null) return [];
+  var items = Array.isArray(raw) ? raw : [raw], out = [];
+  var plain = items.filter(function(i){ return typeof i !== 'object'; }).map(String);
+  if (items.length === 2 && plain.length === 2) { // [זמן, תיאור] או [תיאור, זמן]
+    var a = parseTimeStr(plain[0].trim()), b = parseTimeStr(plain[1].trim());
+    if (a && !b) { a.note = plain[1]; return [a]; }
+    if (b && !a) { b.note = plain[0]; return [b]; }
+  }
+  items.forEach(function(i){ var t = parseItem(i); if (t) out.push(t); });
+  return out;
 }
 
-/** מפרק ערך גולמי (מחרוזת/מערך/undefined) מתוך קובץ קיים לשלושת השדות בטופס. */
-function splitPrayerValue(raw) {
-  if (raw === undefined || raw === null) return { time: '', label: '', extras: [] };
+function timeToString(t){
+  if (t.mode === 'fixed') return t.val;
+  var n = parseInt(t.val,10) || 0;
+  if (t.mode === 'before') return n ? 'שקיעה-'+n : 'שקיעה';
+  if (t.mode === 'after')  return n ? 'שקיעה+'+n : 'שקיעה';
+  return n ? 'נץ+'+n : 'נץ';
+}
+function timeValid(t){
+  if (t.mode === 'fixed') return TIME_RE.test(t.val);
+  return t.val === '' || (!isNaN(parseInt(t.val,10)) && parseInt(t.val,10) >= 0 && parseInt(t.val,10) <= 180);
+}
+function usesSun(t){ return t.mode !== 'fixed'; }
 
-  const items = Array.isArray(raw) ? raw.map(String) : [String(raw)];
-  let time = '', label = '';
-  const extras = [];
-
-  items.forEach(item => {
-    if (TIME_RE.test(item) || SUN_TOKEN_RE.test(item.trim())) {
-      if (!time) time = item; else extras.push(item);
-    } else {
-      if (!label) label = item; else extras.push(item);
-    }
+function prayerToJson(list){
+  var items = [];
+  list.forEach(function(t){
+    if (!timeValid(t) || (t.mode==='fixed' && !t.val)) return;
+    var s = timeToString(t), n = (t.note||'').trim();
+    items.push(n ? {t:s, n:n} : s);
   });
-
-  return { time, label, extras };
+  if (!items.length) return undefined;
+  if (items.length === 1 && typeof items[0] === 'string') return items[0];
+  return items;
 }
 
-/** בונה את הערך הגולמי (מחרוזת יחידה / מערך) לפרסום ב-JSON, מהפוך ל-splitPrayerValue. */
-function buildPrayerValue(prefix, id, prayer) {
-  const time = document.getElementById(`${prefix}-${prayer}-${id}`).value;
-  const label = document.getElementById(`${prefix}-${prayer}-label-${id}`).value.trim();
-  const extraRaw = document.getElementById(`${prefix}-${prayer}-extra-${id}`).value.trim();
-  const extras = extraRaw ? extraRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
-
-  const parts = [];
-  if (label) parts.push(label);
-  if (time) parts.push(time);
-  extras.forEach(e => parts.push(e));
-
-  if (parts.length === 0) return undefined;
-  if (parts.length === 1) return parts[0];
-  return parts;
-}
-
-function buildDayObject(prefix, id) {
-  const day = {};
-  PRAYERS.forEach(prayer => {
-    const value = buildPrayerValue(prefix, id, prayer);
-    if (value !== undefined) day[prayer] = value;
-  });
-  return day;
-}
-
-function buildData() {
-  const cards = document.querySelectorAll('.shul-card');
-  const shuls = [];
-
-  cards.forEach(card => {
-    const id = card.id.split('-')[1];
-    const name = document.getElementById('name-' + id).value.trim();
-    const nusach = document.getElementById('nusach-' + id).value;
-    if (!name) return; // מדלגים על כרטיסים בלי שם
-
-    const prayers = {};
-    DAYS.forEach(day => {
-      const dayObj = buildDayObject(day.prefix, id);
-      if (Object.keys(dayObj).length > 0) prayers[day.key] = dayObj;
+function buildData(){
+  var data = {};
+  if (S.location.trim()) data.location = S.location.trim();
+  var lat = parseFloat(S.lat), lon = parseFloat(S.lon);
+  if (!isNaN(lat) && !isNaN(lon)) data.coordinates = {lat:lat, lon:lon};
+  data.shuls = [];
+  S.shuls.forEach(function(sh){
+    if (!sh.name.trim()) return;
+    var prayers = {};
+    DAYS.forEach(function(d){
+      if (d[0]==='friday' && sh.fridayLikeWeekday) return;
+      var o = {};
+      PRAYERS.forEach(function(p){ var v = prayerToJson(sh.days[d[0]][p[0]]); if (v !== undefined) o[p[0]] = v; });
+      if (Object.keys(o).length) prayers[d[0]] = o;
     });
-
-    shuls.push({ name: name, nusach: nusach || null, prayers: prayers });
+    if (!Object.keys(prayers).length) return;
+    data.shuls.push({ name: sh.name.trim(), nusach: sh.nusach || null, prayers: prayers });
   });
-
-  const data = {};
-  const location = document.getElementById('globalLocation').value.trim();
-  if (location) data.location = location;
-
-  const lat = parseFloat(document.getElementById('globalLat').value);
-  const lon = parseFloat(document.getElementById('globalLon').value);
-  if (!isNaN(lat) && !isNaN(lon)) data.coordinates = { lat: lat, lon: lon };
-
-  data.shuls = shuls;
   return data;
 }
 
-function downloadJson() {
-  const data = buildData();
-  const status = document.getElementById('status');
-
-  if (data.shuls.length === 0) {
-    status.textContent = 'לא הוזן אף בית כנסת עם שם ולפחות שעה אחת.';
-    status.style.color = '#c0392b';
-    return;
-  }
-
-  const usesSunTokens = JSON.stringify(data.shuls).match(SUN_TOKEN_RE) !== null;
-  if (usesSunTokens && !data.coordinates) {
-    status.textContent = 'שימו לב: יש שדה עם זמן יחסי לשקיעה/נץ אבל לא מולאו קואורדינטות למעלה - האפליקציה לא תוכל לחשב את הזמן הזה.';
-    status.style.color = '#c0392b';
-    return;
-  }
-
-  const json = JSON.stringify(data, null, 2);
-  const blob = new Blob([json], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'minyanim.json';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-
-  status.textContent = 'הקובץ הורד בהצלחה (' + data.shuls.length + ' בתי כנסת). כעת אפשר לטעון אותו באפליקציה.';
-  status.style.color = '#00897B';
+function countTimes(sh, day){
+  var n = 0; PRAYERS.forEach(function(p){ n += sh.days[day][p[0]].length; }); return n;
+}
+function totalTimes(sh){
+  var n = countTimes(sh,'weekday') + countTimes(sh,'shabbat') + (sh.fridayLikeWeekday?0:countTimes(sh,'friday')); return n;
 }
 
-function importJsonFile() {
-  const status = document.getElementById('status');
-  const fileInput = document.getElementById('importFile');
-  const file = fileInput.files && fileInput.files[0];
-
-  if (!file) {
-    status.textContent = 'קודם צריך לבחור קובץ לטעינה.';
-    status.style.color = '#c0392b';
-    return;
-  }
-
-  const reader = new FileReader();
-  reader.onload = function(event) {
-    let data;
-    try {
-      data = JSON.parse(event.target.result);
-    } catch (e) {
-      status.textContent = 'הקובץ שנבחר אינו JSON תקין: ' + e.message;
-      status.style.color = '#c0392b';
-      return;
-    }
-
-    if (!data || !Array.isArray(data.shuls)) {
-      status.textContent = 'הקובץ תקין אך לא מכיל את המפתח "shuls" הצפוי.';
-      status.style.color = '#c0392b';
-      return;
-    }
-
-    document.getElementById('globalLocation').value = data.location || '';
-    const coords = data.coordinates || {};
-    document.getElementById('globalLat').value = coords.lat !== undefined ? coords.lat : '';
-    document.getElementById('globalLon').value = coords.lon !== undefined ? coords.lon : '';
-
-    // מנקים את כל הכרטיסים הקיימים בטופס לפני טעינת הקובץ
-    document.getElementById('shulsContainer').innerHTML = '';
-    shulCounter = 0;
-
-    data.shuls.forEach(shul => addShul(shul));
-
-    status.textContent = 'נטענו ' + data.shuls.length + ' בתי כנסת מהקובץ - אפשר לערוך ולהוסיף, ואז להוריד מחדש.';
-    status.style.color = '#00897B';
-    fileInput.value = '';
-  };
-  reader.onerror = function() {
-    status.textContent = 'שגיאה בקריאת הקובץ.';
-    status.style.color = '#c0392b';
-  };
-  reader.readAsText(file, 'UTF-8');
+/* ---------- שמירה אוטומטית ---------- */
+function save(){
+  try { localStorage.setItem(STORE, JSON.stringify({S:S, uid:uid})); } catch(e){}
+}
+function load(){
+  try {
+    var raw = localStorage.getItem(STORE); if (!raw) return false;
+    var o = JSON.parse(raw); if (!o || !o.S || !Array.isArray(o.S.shuls)) return false;
+    S = o.S; uid = o.uid || 0; return true;
+  } catch(e){ return false; }
 }
 
-// שורה ראשונה כברירת מחדל
-populateCityPresets();
-addShul();
+/* ---------- תצוגה ---------- */
+function renderTimeRow(shId, day, prayer, idx, t){
+  var res = '';
+  var sel = MODES.map(function(m){ return '<option value="'+m[0]+'"'+(t.mode===m[0]?' selected':'')+'>'+m[1]+'</option>'; }).join('');
+  var val = t.mode==='fixed'
+    ? '<input type="time" class="tval" data-f="val" value="'+esc(t.val)+'" aria-label="שעה">'
+    : '<span class="tval"><input type="number" min="0" max="180" inputmode="numeric" data-f="val" value="'+esc(t.val)+'" placeholder="0" aria-label="דקות"> דק\'</span>';
+  var bad = !timeValid(t) || (t.mode==='fixed' && !t.val);
+  if (usesSun(t) && !hasCoords()) res = '<div class="res" style="color:var(--warn)">⚠ חסר מיקום בשלב 1 - בלעדיו אי אפשר לחשב שעה זו</div>';
+  return '<div class="time-row" data-shul="'+shId+'" data-day="'+day+'" data-prayer="'+prayer+'" data-idx="'+idx+'">'
+    + '<select data-f="mode" aria-label="סוג שעה">'+sel+'</select>'+val
+    + '<input type="text" class="note" data-f="note" value="'+esc(t.note)+'" placeholder="הערה (לא חובה), למשל: מנחה גדולה" maxlength="60">'
+    + '<button class="icon danger" data-act="rmTime" title="מחיקת שעה" aria-label="מחיקת שעה">✕</button>'
+    + (bad && t.mode==='fixed' && !t.val ? '<div class="res" style="color:var(--warn)">בחרו שעה</div>' : '')
+    + res + '</div>';
+}
+
+function renderPrayer(sh, day, p){
+  var list = sh.days[day][p[0]];
+  var rows = list.length ? list.map(function(t,i){ return renderTimeRow(sh.id, day, p[0], i, t); }).join('')
+                         : '<div class="empty">אין מניין בתפילה זו</div>';
+  var q = QUICK[p[0]].map(function(x,i){ return '<button class="small" data-act="quick" data-q="'+i+'">'+esc(x[0])+'</button>'; }).join('');
+  return '<div class="prayer" data-shul="'+sh.id+'" data-day="'+day+'" data-prayer="'+p[0]+'">'
+    + '<h4><span>'+p[2]+' '+p[1]+'</span><button class="small primary" data-act="addTime">＋ שעה</button></h4>'
+    + rows + '<div class="quick"><span class="hint" style="margin:0;align-self:center">הוספה מהירה:</span>'+q+'</div></div>';
+}
+
+function renderShul(sh){
+  var tabs = DAYS.map(function(d){
+    var n = countTimes(sh, d[0]);
+    var label = (d[0]==='friday' && sh.fridayLikeWeekday) ? 'כמו חול' : n+' שעות';
+    return '<button class="tab'+(sh.tab===d[0]?' on':'')+'" data-act="tab" data-day="'+d[0]+'">'+d[1]+'<br><span class="cnt">'+label+'</span></button>';
+  }).join('');
+  var body;
+  if (sh.tab==='friday' && sh.fridayLikeWeekday) {
+    body = '<div class="same"><input type="checkbox" id="fl'+sh.id+'" data-act="fl" checked><label for="fl'+sh.id+'" style="margin:0;font-weight:500">שישי זהה לימי חול (מומלץ אם אין הבדל)</label></div>'
+         + '<p class="hint">הסירו את הסימון כדי להגדיר שעות מיוחדות לשישי.</p>';
+  } else {
+    body = (sh.tab==='friday' ? '<div class="same"><input type="checkbox" id="fl'+sh.id+'" data-act="fl"><label for="fl'+sh.id+'" style="margin:0;font-weight:500">שישי זהה לימי חול</label></div>' : '')
+         + (sh.tab!=='shabbat' ? '' : '')
+         + PRAYERS.map(function(p){ return renderPrayer(sh, sh.tab, p); }).join('')
+         + (sh.tab!=='weekday' ? '<button class="ghost small" data-act="copyFrom" style="margin-top:6px">⎘ העתקת השעות מ'+(sh.tab==='friday'?'ימי חול':'ימי חול')+'</button>' : '')
+         + (sh.tab==='weekday' ? '<p class="hint">שעות "חול" חלות גם על שישי, אלא אם הגדרתם שישי בנפרד.</p>' : '');
+  }
+  var nsel = NUSACH.map(function(n){ return '<option value="'+esc(n)+'"'+(sh.nusach===n?' selected':'')+'>'+(n||'לא צוין')+'</option>'; }).join('');
+  if (sh.nusach && NUSACH.indexOf(sh.nusach)<0) nsel += '<option selected>'+esc(sh.nusach)+'</option>';
+  return '<div class="shul'+(sh.open?' open':'')+'" data-shul="'+sh.id+'">'
+    + '<div class="shul-head" data-act="toggle"><div class="ttl"><strong>'+esc(sh.name||'בית כנסת חדש')+'</strong><span>'
+    + (sh.nusach? esc(sh.nusach)+' · ' : '')+totalTimes(sh)+' שעות</span></div><span class="chev">▼</span></div>'
+    + '<div class="shul-body">'
+    + '<label>שם בית הכנסת</label><input type="text" data-f="name" value="'+esc(sh.name)+'" placeholder="לדוגמה: חניכי הישיבות">'
+    + '<label>נוסח</label><select data-f="nusach">'+nsel+'</select>'
+    + '<div class="tabs">'+tabs+'</div>'+body
+    + '<div class="shul-actions"><button class="small" data-act="dup">⧉ שכפול בית כנסת</button><button class="small danger" data-act="rmShul">🗑 מחיקה</button></div>'
+    + '</div></div>';
+}
+
+function renderAll(){
+  // שומר פוקוס וגלילה
+  $('shuls').innerHTML = S.shuls.length ? S.shuls.map(renderShul).join('')
+    : '<p class="empty">עדיין לא נוספו בתי כנסת. לחצו "הוספת בית כנסת".</p>';
+  refreshStatus();
+}
+
+function hasCoords(){ return !isNaN(parseFloat(S.lat)) && !isNaN(parseFloat(S.lon)); }
+
+function validate(){
+  var errs = [], warns = [], needSun = false, named = 0;
+  S.shuls.forEach(function(sh, i){
+    var label = sh.name.trim() ? '"'+sh.name.trim()+'"' : 'בית כנסת #'+(i+1);
+    if (!sh.name.trim()) { if (totalTimes(sh)) errs.push(label+': חסר שם בית כנסת - הוא לא ייכלל בקובץ.'); return; }
+    if (!totalTimes(sh)) { warns.push(label+': לא הוזנו שעות - לא ייכלל בקובץ.'); return; }
+    named++;
+    DAYS.forEach(function(d){
+      PRAYERS.forEach(function(p){
+        sh.days[d[0]][p[0]].forEach(function(t){
+          if (!timeValid(t) || (t.mode==='fixed' && !t.val)) errs.push(label+': שעה לא תקינה ב'+p[1]+' ('+d[1]+').');
+          if (usesSun(t) && !(d[0]==='friday' && sh.fridayLikeWeekday)) needSun = true;
+        });
+      });
+    });
+  });
+  if (needSun && !hasCoords()) errs.push('יש שעות לפי שקיעה/נץ אבל לא נבחר מיקום (שלב 1).');
+  if (!named) errs.push('אין עדיין אף בית כנסת עם שם ולפחות שעה אחת.');
+  return {errs:errs, warns:warns, count:named};
+}
+
+function refreshStatus(){
+  var v = validate(), data = buildData();
+  $('coordState').innerHTML = hasCoords() ? '✅ מיקום נבחר ('+esc(S.lat)+', '+esc(S.lon)+')' : 'לא נבחר מיקום - אפשר להשאיר ריק אם כל השעות קבועות.';
+  var html = '';
+  v.errs.forEach(function(m){ html += '<div class="msg err">⛔ '+esc(m)+'</div>'; });
+  v.warns.forEach(function(m){ html += '<div class="msg warn">⚠ '+esc(m)+'</div>'; });
+  if (!v.errs.length) html += '<div class="msg ok">✅ הכול תקין - '+v.count+' בתי כנסת מוכנים להורדה.</div>';
+  $('msgs').innerHTML = html;
+  $('preview').textContent = JSON.stringify(data, null, 2);
+  $('sum').textContent = v.count + ' בתי כנסת בקובץ' + (v.errs.length ? ' · יש ' + v.errs.length + ' בעיות לתיקון' : '');
+}
+
+/* ---------- אירועים ---------- */
+function findShul(id){ for (var i=0;i<S.shuls.length;i++) if (S.shuls[i].id===id) return i; return -1; }
+function ctx(el){
+  var r = el.closest('.time-row'), p = el.closest('.prayer'), s = el.closest('.shul');
+  if (!s) return null;
+  var idx = findShul(+s.dataset.shul);
+  return { i: idx, sh: S.shuls[idx], el: s, row: r, prayer: p };
+}
+function toast(msg, undo){
+  $('toastMsg').textContent = msg;
+  $('toastUndo').style.display = undo ? '' : 'none';
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ $('toast').classList.remove('show'); lastDeleted = null; }, 7000);
+}
+function afterChange(rerender){ save(); if (rerender) renderAll(); else refreshStatus(); }
+
+document.addEventListener('click', function(e){
+  var b = e.target.closest('[data-act]'); if (!b) return;
+  var act = b.dataset.act;
+  if (act === 'fl') return; // נטפל ב-change
+  var c = ctx(b); if (!c || !c.sh) return;
+  var sh = c.sh;
+  if (act === 'toggle') { if (e.target.closest('button')) return; sh.open = !sh.open; afterChange(true); }
+  else if (act === 'tab') { sh.tab = b.dataset.day; afterChange(true); }
+  else if (act === 'addTime') {
+    var p = c.prayer.dataset.prayer, d = c.prayer.dataset.day;
+    sh.days[d][p].push(newTime(p==='shacharit'?'fixed':'fixed','')); afterChange(true);
+    var rows = document.querySelectorAll('[data-shul="'+sh.id+'"][data-prayer="'+p+'"] .time-row input[data-f=val]');
+    if (rows.length) rows[rows.length-1].focus();
+  }
+  else if (act === 'quick') {
+    var q = QUICK[c.prayer.dataset.prayer][+b.dataset.q];
+    sh.days[c.prayer.dataset.day][c.prayer.dataset.prayer].push(newTime(q[1], q[2])); afterChange(true);
+  }
+  else if (act === 'rmTime') {
+    var arr = sh.days[c.row.dataset.day][c.row.dataset.prayer];
+    arr.splice(+c.row.dataset.idx, 1); afterChange(true);
+  }
+  else if (act === 'copyFrom') {
+    var from = sh.days.weekday, to = sh.days[sh.tab], has = countTimes(sh, sh.tab) > 0;
+    if (has && !confirm('להחליף את השעות הקיימות בהעתק מימי חול?')) return;
+    PRAYERS.forEach(function(p){ to[p[0]] = from[p[0]].map(function(t){ return newTime(t.mode,t.val,t.note); }); });
+    afterChange(true);
+  }
+  else if (act === 'dup') {
+    var copy = JSON.parse(JSON.stringify(sh)); copy.id = ++uid; copy.name = (sh.name||'') + ' (עותק)'; copy.open = true;
+    S.shuls.splice(c.i+1, 0, copy); afterChange(true);
+    var inp = document.querySelector('.shul[data-shul="'+copy.id+'"] input[data-f=name]'); if (inp) { inp.focus(); inp.select(); }
+  }
+  else if (act === 'rmShul') {
+    lastDeleted = { shul: S.shuls[c.i], index: c.i };
+    S.shuls.splice(c.i,1); afterChange(true);
+    toast('בית הכנסת נמחק.', true);
+  }
+});
+
+document.addEventListener('change', function(e){
+  var t = e.target, c = ctx(t); if (!c || !c.sh) return;
+  if (t.dataset.act === 'fl') { c.sh.fridayLikeWeekday = t.checked; afterChange(true); return; }
+  if (t.dataset.f === 'mode' && c.row) {
+    var tm = c.sh.days[c.row.dataset.day][c.row.dataset.prayer][+c.row.dataset.idx];
+    var was = tm.mode; tm.mode = t.value;
+    if ((was==='fixed') !== (tm.mode==='fixed')) tm.val = tm.mode==='fixed' ? '' : (tm.mode==='netz' ? 0 : 20);
+    afterChange(true);
+  }
+  else if (t.dataset.f === 'nusach') { c.sh.nusach = t.value; afterChange(true); }
+});
+
+document.addEventListener('input', function(e){
+  var t = e.target, f = t.dataset.f;
+  if (t.id === 'loc') { S.location = t.value; return afterChange(false); }
+  if (t.id === 'lat' || t.id === 'lon') { S[t.id] = t.value.trim(); $('city').value=''; return afterChange(false); }
+  var c = ctx(t); if (!c || !c.sh) return;
+  if (f === 'name') {
+    c.sh.name = t.value;
+    c.el.querySelector('.shul-head strong').textContent = t.value || 'בית כנסת חדש';
+    return afterChange(false);
+  }
+  if (c.row && (f==='val' || f==='note')) {
+    var tm = c.sh.days[c.row.dataset.day][c.row.dataset.prayer][+c.row.dataset.idx];
+    tm[f] = t.value;
+    if (f==='val') { // עדכון מונים בלי לבנות מחדש (שומר פוקוס)
+      afterChange(false);
+    } else afterChange(false);
+  }
+});
+// עדכון מונים בכותרת/לשוניות כשיוצאים משדה
+document.addEventListener('focusout', function(e){
+  if (e.target.matches && e.target.matches('[data-f=val]')) {
+    var c = ctx(e.target); if (c && c.sh) { var h = c.el.querySelector('.shul-head span'); if (h) h.textContent = (c.sh.nusach? c.sh.nusach+' · ' : '')+totalTimes(c.sh)+' שעות'; }
+  }
+});
+
+$('btnAdd').onclick = function(){
+  S.shuls.forEach(function(s){ s.open = false; });
+  var sh = newShul(); S.shuls.push(sh); afterChange(true);
+  var inp = document.querySelector('.shul[data-shul="'+sh.id+'"] input[data-f=name]');
+  if (inp) { inp.scrollIntoView({block:'center', behavior:'smooth'}); inp.focus(); }
+};
+$('toastUndo').onclick = function(){
+  if (lastDeleted) { S.shuls.splice(lastDeleted.index, 0, lastDeleted.shul); lastDeleted = null; afterChange(true); }
+  $('toast').classList.remove('show');
+};
+$('city').onchange = function(){
+  if (this.value === '') return;
+  var c = CITIES[+this.value]; S.lat = String(c[1]); S.lon = String(c[2]);
+  $('lat').value = S.lat; $('lon').value = S.lon;
+  if (!$('loc').value.trim()) { $('loc').value = c[0]; S.location = c[0]; }
+  afterChange(true);
+};
+$('btnReset').onclick = function(){
+  if (!confirm('למחוק את כל הנתונים ולהתחיל מחדש?')) return;
+  S = {location:'',lat:'',lon:'',shuls:[]}; uid = 0; S.shuls.push(newShul());
+  fillGlobals(); afterChange(true);
+};
+$('btnCopy').onclick = function(){
+  var txt = $('preview').textContent;
+  if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function(){ toast('הועתק ללוח.'); }, function(){ toast('ההעתקה נכשלה.'); });
+  else toast('ההעתקה לא נתמכת בדפדפן זה.');
+};
+$('btnDownload').onclick = function(){
+  var v = validate();
+  if (v.errs.length) { document.getElementById('msgs').scrollIntoView({behavior:'smooth', block:'center'}); toast('יש לתקן את הבעיות לפני ההורדה.'); return; }
+  var blob = new Blob([JSON.stringify(buildData(), null, 2)], {type:'application/json'});
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'minyanim.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  toast('הקובץ minyanim.json ירד. עכשיו טוענים אותו באפליקציה.');
+};
+
+/* ---------- יבוא ---------- */
+function importText(text){
+  var data;
+  try { data = JSON.parse(text); } catch(e){ toast('הקובץ אינו JSON תקין.'); return; }
+  if (!data || !Array.isArray(data.shuls)) { toast('בקובץ אין רשימת בתי כנסת ("shuls").'); return; }
+  S = { location: data.location||'', lat:'', lon:'', shuls:[] }; uid = 0;
+  if (data.coordinates) { S.lat = data.coordinates.lat!=null ? String(data.coordinates.lat) : ''; S.lon = data.coordinates.lon!=null ? String(data.coordinates.lon) : ''; }
+  data.shuls.forEach(function(x){
+    var sh = newShul(); sh.open = false; sh.name = x.name||''; sh.nusach = x.nusach||'';
+    var pr = x.prayers || {};
+    DAYS.forEach(function(d){ var o = pr[d[0]] || {}; PRAYERS.forEach(function(p){ sh.days[d[0]][p[0]] = parsePrayer(o[p[0]]); }); });
+    sh.fridayLikeWeekday = !pr.friday;
+    S.shuls.push(sh);
+  });
+  if (S.shuls.length) S.shuls[0].open = true;
+  fillGlobals(); afterChange(true);
+  toast('נטענו ' + data.shuls.length + ' בתי כנסת לעריכה.');
+}
+function readFile(f){ var r = new FileReader(); r.onload = function(){ importText(r.result); }; r.readAsText(f, 'UTF-8'); }
+$('btnImport').onclick = function(){ var f = $('importFile').files[0]; if (!f) return toast('קודם בוחרים קובץ.'); readFile(f); $('importFile').value=''; };
+document.addEventListener('dragover', function(e){ e.preventDefault(); });
+document.addEventListener('drop', function(e){ e.preventDefault(); var f = e.dataTransfer.files[0]; if (f) readFile(f); });
+
+function fillGlobals(){ $('loc').value = S.location; $('lat').value = S.lat; $('lon').value = S.lon; $('city').value = ''; }
+
+/* ---------- התחלה ---------- */
+CITIES.forEach(function(c,i){ var o = document.createElement('option'); o.value = i; o.textContent = c[0]; $('city').appendChild(o); });
+if (!load() || !S.shuls.length) { S = {location:'',lat:'',lon:'',shuls:[newShul()]}; }
+fillGlobals();
+renderAll();
 </script>
-
 </body>
 </html>

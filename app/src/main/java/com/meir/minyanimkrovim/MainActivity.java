@@ -61,16 +61,18 @@ public class MainActivity extends BaseActivity {
         selectedDayOfWeek = Calendar.getInstance().get(Calendar.DAY_OF_WEEK);
         buildDayRow();
         requestNotificationPermissionIfNeeded();
+        // טעינה מיידית - אחרי החלפת ערכת נושא (recreate) אסור להסתמך רק על onResume
+        refresh();
     }
 
     // ---- תפריט (מקש התפריט / המקש הימני / שלוש נקודות) - במקום שורת כפתורים שתופסת מקום במסך ----
 
     private void showMainMenu() {
-        CharSequence[] items = {getString(R.string.btn_settings), getString(R.string.btn_zmanim), getString(R.string.btn_refresh)};
+        CharSequence[] items = {getString(R.string.btn_zmanim), getString(R.string.btn_settings), getString(R.string.btn_refresh)};
         Dialogs.list(this, getString(R.string.menu_more), items, new Dialogs.OnChoose() {
             @Override public void onChoose(int i) {
-                if (i == 0) startActivity(new Intent(MainActivity.this, SettingsActivity.class));
-                else if (i == 1) startActivity(new Intent(MainActivity.this, ZmanimActivity.class));
+                if (i == 0) startActivity(new Intent(MainActivity.this, ZmanimActivity.class));
+                else if (i == 1) startActivity(new Intent(MainActivity.this, SettingsActivity.class));
                 else refresh();
             }
         });
@@ -201,6 +203,8 @@ public class MainActivity extends BaseActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (isRecreating()) return; // המסך נוצר מחדש - המופע החדש יטען את הרשימה
+        handler.removeCallbacks(refreshRunnable);
         handler.post(refreshRunnable);
     }
 

@@ -19,6 +19,7 @@ import android.widget.TextView;
 public abstract class BaseActivity extends Activity {
 
     private boolean appliedDark;
+    private boolean recreating;
     private TextView headerTitle;
     private TextView headerAction;
 
@@ -92,9 +93,12 @@ public abstract class BaseActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (ThemeUtil.isDarkMode(this) != appliedDark) {
+            recreating = true;
             recreate();
         }
     }
+
+    protected boolean isRecreating() { return recreating; }
 
     protected int resolveAttrColor(int attrResId) {
         TypedValue tv = new TypedValue();

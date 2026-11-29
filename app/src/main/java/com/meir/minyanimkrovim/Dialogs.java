@@ -130,8 +130,9 @@ public final class Dialogs {
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         lp.setMargins(dp(c, 4), 0, dp(c, 4), 0);
-        row.addView(bYes, lp);
+        // המסך RTL: הילד הראשון מימין. ביטול מימין, אישור (מחיקה) משמאל.
         row.addView(bNo, lp);
+        row.addView(bYes, lp);
         box.addView(row);
         d.show();
     }
