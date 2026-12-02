@@ -4,7 +4,7 @@
     <shortcut
         android:shortcutId="next_minyan"
         android:enabled="true"
-        android:icon="@android:drawable/ic_menu_my_calendar"
+        android:icon="@mipmap/ic_launcher"
         android:shortcutShortLabel="@string/backup_shortcut_short"
         android:shortcutLongLabel="@string/backup_shortcut_long">
         <intent

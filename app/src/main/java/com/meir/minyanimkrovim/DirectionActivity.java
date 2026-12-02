@@ -155,7 +155,7 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
                     for (WalkGraph c : WalkGraphStore.all(DirectionActivity.this)) {
                         if (c.contains(destLat, destLon)) { g = c; break; }
                     }
-                } catch (Exception ignored) { }
+                } catch (Throwable ignored) { }
                 walkGraph = g;
                 handler.post(new Runnable() {
                     @Override public void run() {
@@ -404,6 +404,20 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
             tvSteps.setText(R.string.nav_dir_steps_need_origin);
             return;
         }
+        // יעד רחוק (מעל 5 ק"מ או מעל שעת הליכה): שואלים לפני שמחשבים
+        double km = MinyanDataStore.distanceKm(originLat, originLon, destLat, destLon);
+        int mins = (int) Math.ceil(km * DETOUR / WALK_KMH * 60.0);
+        if (km > 5.0 || mins > 60) {
+            Dialogs.confirm(this, getString(R.string.nav_dir_far_title),
+                    getString(R.string.nav_dir_far_yes), getString(R.string.geo_cancel),
+                    new Runnable() { @Override public void run() { startLoadSteps(); } });
+            return;
+        }
+        startLoadSteps();
+    }
+
+    private void startLoadSteps() {
+        if (stepsLoading) return;
         stepsLoading = true;
         tvSteps.setVisibility(View.VISIBLE);
         tvSteps.setText(R.string.nav_dir_steps_loading);
@@ -412,7 +426,26 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
             loadOfflineSteps(walkGraph, originLat, originLon);
             return;
         }
-        fetchOnlineSteps(null);
+        // הגרף עוד לא נטען (או שהטעינה ברקע נכשלה): טוענים כאן במפורש לפני שנופלים לרשת
+        final double oLat = originLat, oLon = originLon;
+        new Thread(new Runnable() {
+            @Override public void run() {
+                WalkGraph g = null;
+                try {
+                    for (WalkGraph c : WalkGraphStore.all(DirectionActivity.this)) {
+                        if (c.contains(destLat, destLon) && c.contains(oLat, oLon)) { g = c; break; }
+                    }
+                } catch (Throwable ignored) { }
+                final WalkGraph fg = g;
+                handler.post(new Runnable() {
+                    @Override public void run() {
+                        if (isFinishing()) return;
+                        if (fg != null) { walkGraph = fg; loadOfflineSteps(fg, oLat, oLon); }
+                        else fetchOnlineSteps(null);
+                    }
+                });
+            }
+        }, "walkgraph-click").start();
     }
 
     // ------------------------------------------------------------------ הוראות הליכה אופליין
@@ -595,7 +628,7 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
                 else if (mod.length() > 0 && !"straight".equals(modRaw)) sb.append("פנו ").append(mod);
                 else sb.append("המשיכו ישר");
                 if (name.length() > 0) sb.append(" ברחוב ").append(name);
-                if (dist > 0) sb.append(" (").append(dist).append(" מטר)");
+                if (dist > 0) sb.append(", ואז המשיכו ").append(dist).append(" מטר");
             }
             sb.append('\n');
         }
@@ -605,10 +638,10 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
     private static String hebModifier(String m) {
         if ("left".equals(m)) return "שמאלה";
         if ("right".equals(m)) return "ימינה";
-        if ("slight left".equals(m)) return "קלות שמאלה";
-        if ("slight right".equals(m)) return "קלות ימינה";
-        if ("sharp left".equals(m)) return "חדות שמאלה";
-        if ("sharp right".equals(m)) return "חדות ימינה";
+        if ("slight left".equals(m)) return "מעט שמאלה";
+        if ("slight right".equals(m)) return "מעט ימינה";
+        if ("sharp left".equals(m)) return "בחדות שמאלה";
+        if ("sharp right".equals(m)) return "בחדות ימינה";
         if ("uturn".equals(m)) return "פניית פרסה";
         return "";
     }

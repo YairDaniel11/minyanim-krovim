@@ -337,7 +337,7 @@
     <string name="nav_app_organic">Organic Maps</string>
     <string name="nav_app_mapsme">Maps.me</string>
     <string name="nav_app_geo">כל אפליקציית מפות אחרת (בחירה מהרשימה)</string>
-    <string name="nav_app_internal">כיוון ומרחק (אופליין)</string>
+    <string name="nav_app_internal">כיוון ומרחק</string>
     <string name="nav_app_pick">אפליקציית ניווט…</string>
     <string name="nav_app_pick_title">אפליקציית ניווט מועדפת</string>
     <string name="nav_osmand_no_origin">גרסת OsmAnd שלך לא מקבלת נקודת מוצא מבחוץ - הניווט יתחיל מהמיקום הנוכחי. אפשר לקבוע מוצא ידנית ב-OsmAnd</string>
@@ -355,23 +355,23 @@
     <string name="nav_dir_no_origin">מחכה למיקום נוכחי…</string>
     <string name="nav_dir_need_gps">כדי לראות כיוון ומרחק מהמיקום הנוכחי יש לאשר הרשאת מיקום ולהפעיל שירותי מיקום</string>
     <string name="nav_dir_back">חזרה</string>
-    <string name="nav_dir_steps_btn">הצג הוראות הליכה (דורש אינטרנט)</string>
+    <string name="nav_dir_steps_btn">הצג הוראות הליכה</string>
     <string name="nav_dir_steps_loading">טוען הוראות…</string>
     <string name="nav_dir_steps_failed">לא ניתן לטעון הוראות הליכה. %1$s</string>
     <string name="nav_dir_steps_note">ההוראות מתקבלות משירות ציבורי חיצוני ברשת</string>
     <string name="nav_dir_steps_need_origin">נדרשת נקודת מוצא כדי לחשב מסלול</string>
     <!-- הוראות הליכה אופליין (WalkInstructions): where = "ברחוב X"/"בשביל"/"במדרכה" (על walk_on_street: %1$s = "רחוב X" או שם שכבר מתחיל במילת סוג), מטרים = %d -->
-    <string name="walk_depart">התחל ללכת %1$s (%2$d מטר)</string>
-    <string name="walk_straight">המשך ישר %1$s (%2$d מטר)</string>
-    <string name="walk_turn_line">%1$s %2$s (%3$d מטר)</string>
-    <string name="walk_turn_slight_right">פנה קלות ימינה</string>
+    <string name="walk_depart">התחל ללכת %1$s, והמשך %2$d מטר</string>
+    <string name="walk_straight">המשך ישר %1$s למשך %2$d מטר</string>
+    <string name="walk_turn_line">%1$s %2$s, ואז המשך %3$d מטר</string>
+    <string name="walk_turn_slight_right">פנה מעט ימינה</string>
     <string name="walk_turn_right">פנה ימינה</string>
     <string name="walk_turn_sharp_right">פנה בחדות ימינה</string>
-    <string name="walk_turn_slight_left">פנה קלות שמאלה</string>
+    <string name="walk_turn_slight_left">פנה מעט שמאלה</string>
     <string name="walk_turn_left">פנה שמאלה</string>
     <string name="walk_turn_sharp_left">פנה בחדות שמאלה</string>
     <string name="walk_turn_uturn">פנה פרסה</string>
-    <string name="walk_cross">חצה את הכביש (%1$d מטר)</string>
+    <string name="walk_cross">חצה את הכביש (כ-%1$d מטר)</string>
     <string name="walk_cross_named">חצה את %1$s (%2$d מטר)</string>
     <string name="walk_steps">עלה/רד במדרגות %1$s (%2$d מטר)</string>
     <string name="walk_and">%1$s ו%2$s</string>
@@ -379,7 +379,7 @@
     <string name="walk_on_street">ב%1$s</string>
     <string name="walk_on_path">בשביל</string>
     <string name="walk_on_sidewalk">במדרכה</string>
-    <string name="walk_btn_offline">הצג הוראות הליכה (אופליין)</string>
+    <string name="walk_btn_offline">הצג הוראות הליכה</string>
     <string name="walk_offline_header">הוראות הליכה (אופליין): %1$s, כ-%2$d דקות</string>
     <string name="walk_far_from_path">אחת הנקודות רחוקה מדי מרשת הרחובות והשבילים במאגר האופליין, לכן מוצג כיוון אווירי בלבד</string>
     <string name="walk_no_route">לא נמצא מסלול הליכה בין הנקודות במאגר האופליין. מוצג כיוון אווירי בלבד</string>
@@ -449,4 +449,7 @@
     <string name="backup_err_space">אין מספיק מקום פנוי באחסון.</string>
     <string name="backup_err_generic">לא ניתן לשמור את הקובץ במיקום שנבחר.</string>
     <string name="geo_load_more">טען עוד ערים (%1$d)…</string>
+    <string name="nav_dir_far_title">היעד במרחק של מעל 5 ק"מ (מעל שעה של הליכה). האם עדיין מעוניינים בהוראות הליכה?</string>
+    <string name="nav_dir_far_yes">כן, הצג הוראות</string>
+    <string name="alarms_title">התראות</string>
 </resources>

@@ -225,13 +225,13 @@ public class MainActivity extends BaseActivity {
     // ---- תפריט (מקש התפריט / המקש הימני / שלוש נקודות) - במקום שורת כפתורים שתופסת מקום במסך ----
 
     private void showMainMenu() {
-        CharSequence[] items = {getString(R.string.btn_zmanim), getString(R.string.btn_settings), getString(R.string.btn_refresh)};
+        CharSequence[] items = {getString(R.string.btn_zmanim), getString(R.string.alarms_title), getString(R.string.btn_settings)};
         dismissOpenDialog();
         openDialog = Dialogs.list(this, getString(R.string.menu_more), items, new Dialogs.OnChoose() {
             @Override public void onChoose(int i) {
                 if (i == 0) startActivity(new Intent(MainActivity.this, ZmanimActivity.class));
-                else if (i == 1) startActivity(new Intent(MainActivity.this, SettingsActivity.class));
-                else refresh();
+                else if (i == 1) startActivity(new Intent(MainActivity.this, AlarmsActivity.class));
+                else startActivity(new Intent(MainActivity.this, SettingsActivity.class));
             }
         });
     }

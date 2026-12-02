@@ -187,6 +187,8 @@ public final class NavigationHelper {
         box.addView(t);
         final EditText et = new EditText(a);
         et.setHint(R.string.geo_addr_hint);
+        et.setTextSize(17); // כמו הכותרת
+        et.setEllipsize(android.text.TextUtils.TruncateAt.END); // ההינט הארוך לא חורג מהחלון
         et.setSingleLine(true);
         if (prefill != null) { et.setText(prefill); et.setSelection(prefill.length()); }
         et.setImeOptions(EditorInfo.IME_ACTION_DONE);
@@ -585,14 +587,20 @@ public final class NavigationHelper {
             if (pkg == null) return false;
             i = null;
             if (o.type != TYPE_GPS) {
-                // OsmAnd (גרסאות חדשות) תומך בנקודת מוצא ובפרופיל הליכה: osmandmaps://navigate?...
-                // ה-URI google.navigation תמיד מנווט מהמיקום הנוכחי ולכן לא מתאים כשבחרו מוצא.
-                Intent oi = new Intent(Intent.ACTION_VIEW, Uri.parse("osmandmaps://navigate?start_lat="
-                        + coord(o.lat) + "&start_lon=" + coord(o.lon) + "&dest_lat=" + coord(lat)
-                        + "&dest_lon=" + coord(lon) + "&profile=pedestrian&force=true"));
-                oi.setPackage(pkg);
-                if (oi.resolveActivity(a.getPackageManager()) != null) i = oi;
-                else Toast.makeText(a, R.string.nav_osmand_no_origin, Toast.LENGTH_LONG).show();
+                // נקודת מוצא ויעד: ה-API של OsmAnd (osmand.api), ואחריו osmandmaps. מנסים לפתוח ישירות
+                // (בלי resolveActivity, שנכשל לעיתים בגלל חשיפת חבילות) ועוברים לבא בתור אם לא נפתח.
+                String q = "start_lat=" + coord(o.lat) + "&start_lon=" + coord(o.lon) + "&dest_lat=" + coord(lat)
+                        + "&dest_lon=" + coord(lon) + "&profile=pedestrian&force=true";
+                String[] schemes = {"osmand.api://navigate?", "osmandmaps://navigate?"};
+                for (String sc : schemes) {
+                    Intent oi = new Intent(Intent.ACTION_VIEW, Uri.parse(sc + q));
+                    oi.setPackage(pkg);
+                    try {
+                        a.startActivity(oi);
+                        return true;
+                    } catch (RuntimeException ignored) { }
+                }
+                Toast.makeText(a, R.string.nav_osmand_no_origin, Toast.LENGTH_LONG).show();
             }
             if (i == null) {
                 i = new Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + dest + "&mode=w"));

@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorBgMain"
+    android:fillViewport="true">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <!-- ===== התראות לזמני היום ===== -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/settings_zman_alarms_header"
+        android:textColor="?attr/m3Primary"
+        android:textStyle="bold"
+        android:textSize="15sp"
+        android:layout_marginBottom="6dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="?attr/bgCard"
+        android:padding="12dp"
+        android:layout_marginBottom="18dp">
+
+        <LinearLayout
+            android:id="@+id/zmanAlarmList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <Button
+            android:id="@+id/btnAddZmanAlarm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/zman_alarm_add"
+            android:layout_marginTop="8dp" />
+    </LinearLayout>
+
+    <!-- ===== התראות מניינים ===== -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/settings_alarms_header"
+        android:textColor="?attr/m3Primary"
+        android:textStyle="bold"
+        android:textSize="15sp"
+        android:layout_marginBottom="6dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="?attr/bgCard"
+        android:padding="12dp"
+        android:layout_marginBottom="18dp">
+
+        <!-- כל שורת תפילה: שורה עליונה (תיבת סימון + תווית) ושורה תחתונה (כפתור שעה ברוחב מלא) -
+             כדי לא להידחס במסכים צרים. -->
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <CheckBox android:id="@+id/cbShacharit"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <TextView
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="@string/settings_enable_shacharit" android:textColor="?attr/colorTextMain" />
+        </LinearLayout>
+        <Button android:id="@+id/btnTimeShacharit"
+            style="?attr/buttonTonalStyle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/settings_set_time"
+            android:layout_marginBottom="12dp" />
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <CheckBox android:id="@+id/cbMincha"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <TextView
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="@string/settings_enable_mincha" android:textColor="?attr/colorTextMain" />
+        </LinearLayout>
+        <Button android:id="@+id/btnTimeMincha"
+            style="?attr/buttonTonalStyle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/settings_set_time"
+            android:layout_marginBottom="12dp" />
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <CheckBox android:id="@+id/cbArvit"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" />
+            <TextView
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="@string/settings_enable_arvit" android:textColor="?attr/colorTextMain" />
+        </LinearLayout>
+        <Button android:id="@+id/btnTimeArvit"
+            style="?attr/buttonTonalStyle"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/settings_set_time" />
+    </LinearLayout>
+
+</LinearLayout>
+</ScrollView>
