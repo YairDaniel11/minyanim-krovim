@@ -537,9 +537,7 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
     private void fetchOnlineSteps(final String offlineNote) {
         if (!NetPrefs.isOnline(this)) {
             stepsLoading = false;
-            tvSteps.setText((offlineNote == null ? "" : offlineNote + "
-
-") + getString(R.string.net_off_steps));
+            tvSteps.setText((offlineNote == null ? "" : offlineNote + "\n\n") + getString(R.string.net_off_steps));
             return;
         }
         // שרת הולכי הרגל של FOSSGIS (השרת הדמו router.project-osrm.org מנתב רכב בלבד).

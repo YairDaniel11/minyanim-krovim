@@ -1178,8 +1178,7 @@ public class MainActivity extends BaseActivity {
             if (e.nusach.length() > 0) { if (under.length() > 0) under.append("  "); under.append(e.nusach); }
             if (under.length() > 0) {
                 int ns = lsb.length() + 1;
-                lsb.append("
-").append(under);
+                lsb.append("\n").append(under);
                 lsb.setSpan(new android.text.style.StyleSpan(Typeface.NORMAL), ns, lsb.length(),
                         android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 lsb.setSpan(new android.text.style.ForegroundColorSpan(secondary), ns, lsb.length(),
