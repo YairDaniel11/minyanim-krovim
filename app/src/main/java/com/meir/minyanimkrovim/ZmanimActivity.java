@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.text.format.DateFormat;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.ScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -18,6 +19,8 @@ public class ZmanimActivity extends BaseActivity {
 
     private TextView tvDate, tvEmpty, tvSource;
     private LinearLayout zmanimList;
+    private ScrollView scroll;
+    private View nextRow; // השורה של הזמן הבא - אליה גוללים בפתיחה
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -29,6 +32,7 @@ public class ZmanimActivity extends BaseActivity {
         tvEmpty = (TextView) findViewById(R.id.tvZmanimEmpty);
         tvSource = (TextView) findViewById(R.id.tvZmanimSource);
         zmanimList = (LinearLayout) findViewById(R.id.zmanimList);
+        scroll = (ScrollView) findViewById(R.id.zmanimScroll);
     }
 
     @Override
@@ -59,6 +63,7 @@ public class ZmanimActivity extends BaseActivity {
         tvSource.setText(LocationPrefs.statusText(this));
 
         zmanimList.removeAllViews();
+        nextRow = null;
         LayoutInflater inflater = getLayoutInflater();
         int mainColor = resolveAttrColor(R.attr.colorTextMain);
         int accentColor = resolveAttrColor(R.attr.m3Primary);
@@ -70,6 +75,7 @@ public class ZmanimActivity extends BaseActivity {
             boolean isNext = !nextMarked && m >= 0 && m > nowMin;
             if (isNext) nextMarked = true;
             addZman(inflater, item.labelRes, m, isNext ? nextColor : mainColor, isNext ? nextColor : accentColor);
+            if (isNext) nextRow = zmanimList.getChildAt(zmanimList.getChildCount() - 1);
         }
         // חצות הלילה: אמצע הזמן בין שקיעת היום לנץ של מחר (גר"א)
         Calendar tomorrow = (Calendar) now.clone();
@@ -79,7 +85,23 @@ public class ZmanimActivity extends BaseActivity {
             int night = (z.shkiatHachama + (zt.netzHachama + 1440 - z.shkiatHachama) / 2) % 1440;
             boolean nextNight = !nextMarked;
             addZman(inflater, R.string.zman_chatzot_layla, night, nextNight ? nextColor : mainColor, nextNight ? nextColor : accentColor);
+            if (nextNight) nextRow = zmanimList.getChildAt(zmanimList.getChildCount() - 1);
         }
+        scrollToNext();
+    }
+
+    /** גולל כך שהזמן הבא יוצג מיד על המסך (עם קצת הקשר מעליו), בלי שהמשתמש יצטרך לגלול. */
+    private void scrollToNext() {
+        final View target = nextRow;
+        if (target == null) return;
+        scroll.post(new Runnable() {
+            @Override public void run() {
+                int top = target.getTop() + zmanimList.getTop();
+                View p = (View) zmanimList.getParent();
+                if (p != scroll) top += p.getTop();
+                scroll.scrollTo(0, Math.max(0, top - Dialogs.dp(ZmanimActivity.this, 90)));
+            }
+        });
     }
 
     private void showEmpty(String message) {

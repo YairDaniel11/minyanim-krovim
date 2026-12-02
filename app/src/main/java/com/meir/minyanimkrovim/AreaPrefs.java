@@ -117,7 +117,10 @@ public class AreaPrefs {
     // המיקום הפעיל תמיד מועתק למפתחות האזור הרגילים (setArea), כך שכל שאר הקוד
     // (MinyanDataStore, זמני היום וכו') ממשיך לעבוד בלי שינוי.
 
-    public static final int PROFILE_COUNT = 2;
+    /** המקסימום של מיקומים שמורים (חריצים 0..3). בית/עבודה = 0,1 תמיד מוצגים במסך המיקומים; 2,3 נוספים בלחיצה. */
+    public static final int PROFILE_COUNT = 4;
+    public static final int MIN_VISIBLE_PROFILES = 2;
+    private static final String KEY_VISIBLE_PROFILES = "visible_profiles";
     private static final String KEY_ACTIVE_PROFILE = "active_profile";
 
     private static String pk(int slot, String field) {
@@ -131,7 +134,13 @@ public class AreaPrefs {
 
     /** התווית שהמשתמש נתן (למשל "בית"); ברירת מחדל "בית" / "עבודה". */
     public static String getProfileLabel(Context c, int slot) {
-        return prefs(c).getString(pk(slot, "label"), slot == 0 ? "בית" : "עבודה");
+        return prefs(c).getString(pk(slot, "label"),
+                slot == 0 ? "בית" : slot == 1 ? "עבודה" : "מיקום " + (slot + 1));
+    }
+
+    /** משנה רק את התווית (גם לחריץ שעוד לא הוגדר לו מיקום). */
+    public static void setProfileLabel(Context c, int slot, String label) {
+        prefs(c).edit().putString(pk(slot, "label"), label).apply();
     }
 
     /** תיאור המיקום (כתובת / שם שכונה). */
@@ -193,9 +202,40 @@ public class AreaPrefs {
         MinyanWidgetProvider.reschedule(c);
     }
 
-    /** האם שני המיקומים הוגדרו (רק אז מוצגות כרטיסיות במסך הראשי). */
+    /** כמה חריצים מוצגים במסך המיקומים (2..4). מפתח חדש; בהגדרות ישנות/גיבויים ישנים - ברירת מחדל 2, ועוד חריץ שכבר מוגדר. */
+    public static int getVisibleProfileCount(Context c) {
+        int n = prefs(c).getInt(KEY_VISIBLE_PROFILES, MIN_VISIBLE_PROFILES);
+        for (int s = PROFILE_COUNT - 1; s >= n; s--) {
+            if (hasProfile(c, s)) { n = s + 1; break; }
+        }
+        return Math.max(MIN_VISIBLE_PROFILES, Math.min(PROFILE_COUNT, n));
+    }
+
+    /** מוסיף חריץ מיקום ריק (עד 4). מחזיר את מספר החריץ החדש או -1 אם הגענו למקסימום. */
+    public static int addProfileSlot(Context c) {
+        int n = getVisibleProfileCount(c);
+        if (n >= PROFILE_COUNT) return -1;
+        prefs(c).edit().putInt(KEY_VISIBLE_PROFILES, n + 1).apply();
+        return n;
+    }
+
+    /** אחרי מחיקה: מקטין את מספר החריצים המוצגים כל עוד האחרון ריק (לא מתחת ל-2). */
+    public static void trimVisibleSlots(Context c) {
+        int n = getVisibleProfileCount(c);
+        while (n > MIN_VISIBLE_PROFILES && !hasProfile(c, n - 1)) n--;
+        prefs(c).edit().putInt(KEY_VISIBLE_PROFILES, n).apply();
+    }
+
+    /** כמה מיקומים שמורים מוגדרים בפועל. */
+    public static int configuredProfileCount(Context c) {
+        int n = 0;
+        for (int s = 0; s < PROFILE_COUNT; s++) if (hasProfile(c, s)) n++;
+        return n;
+    }
+
+    /** האם יש לפחות שני מיקומים מוגדרים (רק אז מוצג מעבר בין מיקומים במסך הראשי). */
     public static boolean twoProfilesConfigured(Context c) {
-        return hasProfile(c, 0) && hasProfile(c, 1);
+        return configuredProfileCount(c) >= 2;
     }
 
     public static int getActiveProfile(Context c) {

@@ -33,7 +33,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * שני מיקומים שמורים (למשל בית / עבודה). לכל מיקום: שם חופשי שהמשתמש קובע, תיאור,
+ * עד ארבעה מיקומים שמורים (ברירת מחדל: בית / עבודה, ועוד אפשר להוסיף). לכל מיקום: שם חופשי שהמשתמש קובע, תיאור,
  * והגדרה באחת הדרכים: הקלדת כתובת, בחירת עיר/שכונה, בחירה לפי בית כנסת, או מיקום נוכחי (GPS).
  * השמירה דרך AreaPrefs.setProfile - המיקום הפעיל מועתק לאזור הרגיל, ולכן שורת המיקום
  * במסך הראשי מציגה את הכתובת שנשמרה.
@@ -98,7 +98,17 @@ public class LocationsActivity extends BaseActivity {
 
     private void refresh() {
         container.removeAllViews();
-        for (int slot = 0; slot < AreaPrefs.PROFILE_COUNT; slot++) container.addView(buildCard(slot));
+        int visible = AreaPrefs.getVisibleProfileCount(this);
+        for (int slot = 0; slot < visible; slot++) container.addView(buildCard(slot));
+        if (visible < AreaPrefs.PROFILE_COUNT) {
+            Button add = cardButton(R.string.geo_add_location, false, new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    AreaPrefs.addProfileSlot(LocationsActivity.this);
+                    refresh();
+                }
+            });
+            container.addView(add);
+        }
     }
 
     private View buildCard(final int slot) {
@@ -145,13 +155,14 @@ public class LocationsActivity extends BaseActivity {
                     }
                 }));
             }
-            card.addView(cardButton(R.string.geo_edit_name, false, new View.OnClickListener() {
-                @Override public void onClick(View v) { editName(slot); }
-            }));
             card.addView(cardButton(R.string.geo_delete, false, new View.OnClickListener() {
                 @Override public void onClick(View v) { confirmDelete(slot); }
             }));
         }
+        // עריכת שם - זמינה תמיד, גם למיקום שעוד לא הוגדר
+        card.addView(cardButton(R.string.geo_edit_name, false, new View.OnClickListener() {
+            @Override public void onClick(View v) { editName(slot); }
+        }), has ? card.getChildCount() - 1 : card.getChildCount());
         return card;
     }
 
@@ -173,10 +184,8 @@ public class LocationsActivity extends BaseActivity {
                 new OnText() {
                     @Override public void onText(String text) {
                         String label = text.trim();
-                        double[] c = AreaPrefs.getProfileCenter(LocationsActivity.this, slot);
-                        if (label.length() == 0 || c == null) return;
-                        AreaPrefs.setProfile(LocationsActivity.this, slot, label,
-                                AreaPrefs.getProfileName(LocationsActivity.this, slot), c[0], c[1]);
+                        if (label.length() == 0) return;
+                        AreaPrefs.setProfileLabel(LocationsActivity.this, slot, label);
                         refresh();
                     }
                 });
@@ -188,6 +197,7 @@ public class LocationsActivity extends BaseActivity {
                 getString(R.string.geo_delete_yes), getString(R.string.geo_cancel), new Runnable() {
                     @Override public void run() {
                         AreaPrefs.clearProfile(LocationsActivity.this, slot);
+                        AreaPrefs.trimVisibleSlots(LocationsActivity.this);
                         AreaPrefs.refreshLocationDependents(LocationsActivity.this);
                         refresh();
                     }
@@ -540,9 +550,11 @@ public class LocationsActivity extends BaseActivity {
         et.setText(initial);
         et.setSelectAllOnFocus(true);
         et.setSingleLine(true);
+        et.setTextSize(17); // כמו הכותרת
         et.setImeOptions(EditorInfo.IME_ACTION_DONE);
         et.setTextColor(Dialogs.color(this, R.attr.colorTextMain));
         et.setHintTextColor(Dialogs.color(this, R.attr.colorTextSecondary));
+        et.setEllipsize(android.text.TextUtils.TruncateAt.END); // ההינט הארוך לא חורג מהחלון
         et.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         box.addView(et, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));

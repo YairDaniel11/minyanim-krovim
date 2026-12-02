@@ -87,7 +87,14 @@ public class AreaActivity extends BaseActivity {
     }
 
     private void showCityDialog() {
-        final DefaultCities.City[] cities = DefaultCities.ALL;
+        // העתק ממוין א-ב (לא משנים את המערך המקורי)
+        final DefaultCities.City[] cities = DefaultCities.ALL.clone();
+        final java.text.Collator coll = java.text.Collator.getInstance(new Locale("he", "IL"));
+        java.util.Arrays.sort(cities, new java.util.Comparator<DefaultCities.City>() {
+            @Override public int compare(DefaultCities.City a, DefaultCities.City b) {
+                return coll.compare(ShulListActivity.sortKey(a.name), ShulListActivity.sortKey(b.name));
+            }
+        });
         String[] labels = new String[cities.length];
         for (int i = 0; i < cities.length; i++) labels[i] = cities[i].name;
         Dialogs.list(this, getString(R.string.area_pick_city), labels, new Dialogs.OnChoose() {
@@ -193,7 +200,7 @@ public class AreaActivity extends BaseActivity {
                 try {
                     saved = MinyanDataStore.importNationalFromUri(app, uri);
                 } catch (Exception e) {
-                    err = String.valueOf(e.getMessage());
+                    err = DataDownloader.friendlyMessage(app, e);
                 }
                 final boolean fs = saved;
                 final String fe = err;

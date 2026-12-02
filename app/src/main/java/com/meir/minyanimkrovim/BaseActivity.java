@@ -37,6 +37,8 @@ public abstract class BaseActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(resolveAttrColor(R.attr.colorBgMain));
+        // רקע החלון בצבע הערכה כבר בזמן הטעינה (במקום שחור/רקע הערכה ברירת המחדל)
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(resolveAttrColor(R.attr.colorBgMain)));
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);

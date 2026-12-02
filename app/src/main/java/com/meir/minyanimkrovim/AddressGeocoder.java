@@ -87,7 +87,7 @@ public class AddressGeocoder {
                         res = AddressMatcher.offlineSearch(MinyanDataStore.listAllNational(app), query);
                     }
                 } catch (Exception e) {
-                    err = String.valueOf(e.getMessage());
+                    err = NavigationHelper.friendlyError(e);
                 }
                 if (res == null || res.isEmpty()) {
                     res = db;
@@ -181,7 +181,7 @@ public class AddressGeocoder {
                 try {
                     res = nominatim(query);
                 } catch (Exception e) {
-                    err = String.valueOf(e.getMessage());
+                    err = NavigationHelper.friendlyError(e);
                 }
                 final List<Result> fr = res;
                 final String fe = err;
@@ -212,7 +212,7 @@ public class AddressGeocoder {
         String body;
         try {
             int code = conn.getResponseCode();
-            if (code != 200) throw new IOException("השרת החזיר שגיאה " + code);
+            if (code != 200) throw new IOException(NavigationHelper.httpErrorText(code));
             InputStream in = conn.getInputStream();
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buf = new byte[8192];

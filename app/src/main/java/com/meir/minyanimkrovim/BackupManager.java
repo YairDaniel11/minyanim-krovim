@@ -179,17 +179,40 @@ public final class BackupManager {
         out.flush();
     }
 
-    /** כותב קובץ גיבוי לתיקייה נתונה ומחזיר אותו. */
+    /**
+     * כותב קובץ גיבוי לתיקייה נתונה ומחזיר אותו. בטוח: בונה את התוכן בזיכרון קודם, כותב לקובץ זמני
+     * (.tmp) באותה תיקייה ורק אחר כך משנה את שמו; לעולם לא דורס קובץ קיים (מוסיף מספר לשם אם צריך).
+     */
     public static File writeToDir(Context context, File dir) throws IOException, JSONException {
+        byte[] data = buildJson(context).getBytes("UTF-8"); // כשל בבנייה - עוד לפני נגיעה בדיסק
         if (!dir.exists() && !dir.mkdirs() && !dir.exists()) throw new IOException("mkdirs failed");
-        File f = new File(dir, defaultFileName());
-        FileOutputStream out = new FileOutputStream(f);
+        if (!dir.isDirectory() || !dir.canWrite()) throw new IOException("dir not writable");
+
+        String base = defaultFileName();
+        String stem = base.substring(0, base.length() - ".json".length());
+        File target = new File(dir, base);
+        for (int i = 2; target.exists() && i < 1000; i++) target = new File(dir, stem + "-" + i + ".json");
+        if (target.exists()) throw new IOException("name taken");
+
+        File tmp = new File(dir, target.getName() + ".tmp");
+        FileOutputStream out = null;
+        boolean ok = false;
         try {
-            writeTo(context, out);
-        } finally {
+            out = new FileOutputStream(tmp);
+            out.write(data);
+            out.flush();
+            try { out.getFD().sync(); } catch (Exception ignored) { }
             out.close();
+            out = null;
+            if (!tmp.renameTo(target)) throw new IOException("rename failed");
+            ok = true;
+        } finally {
+            if (out != null) {
+                try { out.close(); } catch (IOException ignored) { }
+            }
+            if (!ok) tmp.delete();
         }
-        return f;
+        return target;
     }
 
     // ------------------------------------------------------------------ ייבוא

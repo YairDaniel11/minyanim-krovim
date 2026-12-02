@@ -32,7 +32,9 @@ import javax.net.ssl.HttpsURLConnection;
 
 /**
  * מסך אופליין "כיוון ומרחק": מרחק בקו אווירי, זמן הליכה משוער, כיוון בעברית וחץ שמסתובב לפי חיישן
- * (אם קיים). מוצא GPS = עדכון חי. אין מפה. אופציונלי (ברשת): הוראות הליכה משרת הולכי הרגל הציבורי של FOSSGIS (OSRM).
+ * (אם קיים). מוצא GPS = עדכון חי. אין מפה. הוראות הליכה: כשהמוצא והיעד בתוך אזור שיש לו גרף הליכה מוטמע
+ * (בני ברק; assets/walkgraph) - מחושבות במכשיר, אופליין ({@link WalkRouter}); אחרת, אופציונלית ברשת, משרת הולכי הרגל
+ * הציבורי של FOSSGIS (OSRM).
  */
 public class DirectionActivity extends BaseActivity implements SensorEventListener {
 
@@ -67,6 +69,9 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
     private double bearing = Double.NaN;
     private float shownRotation = Float.NaN;
     private boolean stepsLoading;
+    /** גרף ההליכה האופליין של האזור (נטען ברקע; null = אין/עוד לא נטען). */
+    private volatile WalkGraph walkGraph;
+    private static final double SNAP_MAX_M = 300;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -118,7 +123,12 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
         btnSteps.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { loadSteps(); }
         });
-        back.requestFocus(); // DPAD: הכפתור ממוקד מההתחלה
+        // לא מבקשים פוקוס על "חזרה" (בתחתית) - זה גלל את המסך לתחתית. המסך נפתח מהראש;
+        // במקשי חיצים הפוקוס יעבור לפקד הראשון בלחיצה הראשונה.
+        final android.widget.ScrollView scroll = (android.widget.ScrollView) findViewById(R.id.dirScroll);
+        scroll.post(new Runnable() {
+            @Override public void run() { scroll.scrollTo(0, 0); }
+        });
 
         tvDest.setText(getString(R.string.nav_dir_dest, destName == null ? "" : destName));
 
@@ -132,6 +142,35 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
             }
         }
         refresh();
+        loadWalkGraphAsync();
+    }
+
+    /** טוען ברקע את גרף ההליכה שמכסה את היעד (אם יש), ואז מרענן את תווית הכפתור. */
+    private void loadWalkGraphAsync() {
+        new Thread(new Runnable() {
+            @Override public void run() {
+                WalkGraph g = null;
+                try {
+                    // בודקים מול היעד בלבד (המוצא עשוי להשתנות); ההתאמה למוצא נבדקת ב-offlineAvailable()
+                    for (WalkGraph c : WalkGraphStore.all(DirectionActivity.this)) {
+                        if (c.contains(destLat, destLon)) { g = c; break; }
+                    }
+                } catch (Exception ignored) { }
+                walkGraph = g;
+                handler.post(new Runnable() {
+                    @Override public void run() {
+                        if (!isFinishing()) refresh();
+                    }
+                });
+            }
+        }, "walkgraph").start();
+    }
+
+    /** האם אפשר לחשב הוראות אופליין: יש גרף, והמוצא והיעד בתוך האזור שלו. */
+    private boolean offlineAvailable() {
+        WalkGraph g = walkGraph;
+        return g != null && !Double.isNaN(originLat) && g.contains(originLat, originLon)
+                && g.contains(destLat, destLon);
     }
 
     private boolean hasSensor() { return rotSensor != null || accSensor != null; }
@@ -250,13 +289,14 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
         tvWalk.setText(getString(R.string.ui_dir_walk_big, minutes));
         plan.setTarget(bearing, dist);
         tvStatus.setText("");
+        btnSteps.setText(offlineAvailable() ? R.string.walk_btn_offline : R.string.nav_dir_steps_btn);
         if (hasSensor()) {
             // עם חיישן: חרוט + הוראת פנייה (הוראת הפנייה מתעדכנת ב-updateHeading)
             tvDirection.setVisibility(View.GONE);
             tvExplain.setVisibility(View.GONE);
         } else {
             // בלי חיישן: כיוון קבוע לפי צפון + הסבר
-            int i = ((int) Math.round(bearing / 45.0)) % 8;
+            int i = GeoMath.compassIndex(bearing);
             tvDirection.setText(compassName(bearing));
             tvDirection.setVisibility(View.VISIBLE);
             tvExplain.setText(getString(R.string.ui_dir_explain, getString(TOWARD_IDS[i])));
@@ -282,16 +322,13 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
 
     /** כיוון התחלתי (0..360, 0=צפון) מנקודה לנקודה. */
     static double bearing(double lat1, double lon1, double lat2, double lon2) {
-        double p1 = Math.toRadians(lat1), p2 = Math.toRadians(lat2), dl = Math.toRadians(lon2 - lon1);
-        double y = Math.sin(dl) * Math.cos(p2);
-        double x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
-        return (Math.toDegrees(Math.atan2(y, x)) + 360) % 360;
+        return GeoMath.bearing(lat1, lon1, lat2, lon2);
     }
 
     private String compassName(double deg) {
         int[] ids = {R.string.nav_dir_n, R.string.nav_dir_ne, R.string.nav_dir_e, R.string.nav_dir_se,
                 R.string.nav_dir_s, R.string.nav_dir_sw, R.string.nav_dir_w, R.string.nav_dir_nw};
-        return getString(ids[((int) Math.round(deg / 45.0)) % 8]);
+        return getString(ids[GeoMath.compassIndex(deg)]);
     }
 
     /**
@@ -370,6 +407,96 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
         stepsLoading = true;
         tvSteps.setVisibility(View.VISIBLE);
         tvSteps.setText(R.string.nav_dir_steps_loading);
+        // אופליין קודם: אם המוצא והיעד בתוך גרף ההליכה המוטמע - מחשבים במכשיר (בלי רשת)
+        if (offlineAvailable()) {
+            loadOfflineSteps(walkGraph, originLat, originLon);
+            return;
+        }
+        fetchOnlineSteps(null);
+    }
+
+    // ------------------------------------------------------------------ הוראות הליכה אופליין
+
+    /** מפתח תבנית -> מחרוזת ב-strings.xml (מפורש, כדי ש-shrinkResources לא יסיר את המחרוזות). */
+    private final WalkInstructions.Templates walkTemplates = new WalkInstructions.Templates() {
+        @Override public String get(String key) {
+            int id;
+            if (key.equals(WalkInstructions.K_DEPART)) id = R.string.walk_depart;
+            else if (key.equals(WalkInstructions.K_STRAIGHT)) id = R.string.walk_straight;
+            else if (key.equals("walk_turn_line")) id = R.string.walk_turn_line;
+            else if (key.equals("walk_turn_slight_right")) id = R.string.walk_turn_slight_right;
+            else if (key.equals("walk_turn_right")) id = R.string.walk_turn_right;
+            else if (key.equals("walk_turn_sharp_right")) id = R.string.walk_turn_sharp_right;
+            else if (key.equals("walk_turn_slight_left")) id = R.string.walk_turn_slight_left;
+            else if (key.equals("walk_turn_left")) id = R.string.walk_turn_left;
+            else if (key.equals("walk_turn_sharp_left")) id = R.string.walk_turn_sharp_left;
+            else if (key.equals("walk_turn_uturn")) id = R.string.walk_turn_uturn;
+            else if (key.equals(WalkInstructions.K_CROSS)) id = R.string.walk_cross;
+            else if (key.equals(WalkInstructions.K_CROSS_NAMED)) id = R.string.walk_cross_named;
+            else if (key.equals(WalkInstructions.K_STEPS)) id = R.string.walk_steps;
+            else if (key.equals(WalkInstructions.K_AND)) id = R.string.walk_and;
+            else if (key.equals(WalkInstructions.K_ARRIVE)) id = R.string.walk_arrive;
+            else if (key.equals(WalkInstructions.K_ON_STREET)) id = R.string.walk_on_street;
+            else if (key.equals(WalkInstructions.K_ON_PATH)) id = R.string.walk_on_path;
+            else id = R.string.walk_on_sidewalk;
+            return getString(id);
+        }
+    };
+
+    /**
+     * מחשב מסלול והוראות על הגרף המוטמע (חוט רקע). אם אחת הנקודות רחוקה מדי מהרשת או שאין מסלול - מציג הודעה
+     * בעברית וממשיך להוראות מהרשת (ואם גם הן נכשלות - נשאר הכיוון האווירי שמוצג תמיד).
+     */
+    private void loadOfflineSteps(final WalkGraph g, final double oLat, final double oLon) {
+        new Thread(new Runnable() {
+            @Override public void run() {
+                String text = null, note = null;
+                try {
+                    WalkGraph.Snap so = g.snap(oLat, oLon, SNAP_MAX_M);
+                    WalkGraph.Snap sd = g.snap(destLat, destLon, SNAP_MAX_M);
+                    if (so == null || sd == null) {
+                        note = getString(R.string.walk_far_from_path);
+                    } else {
+                        WalkRouter.Route r = WalkRouter.route(g, so, sd);
+                        if (r == null) {
+                            note = getString(R.string.walk_no_route);
+                        } else {
+                            double total = r.totalM + so.distM + sd.distM;
+                            int minutes = Math.max(1, (int) Math.ceil(total / (WALK_KMH * 1000.0 / 60.0)));
+                            java.util.List<String> lines = WalkInstructions.formatAll(WalkInstructions.build(r),
+                                    walkTemplates);
+                            StringBuilder sb = new StringBuilder();
+                            sb.append(getString(R.string.walk_offline_header, formatDistance(total / 1000.0), minutes))
+                                    .append("\n\n");
+                            for (int i = 0; i < lines.size(); i++) {
+                                sb.append(i + 1).append(". ").append(lines.get(i)).append('\n');
+                            }
+                            text = sb.toString().trim();
+                        }
+                    }
+                } catch (Exception ex) {
+                    note = getString(R.string.walk_no_route);
+                }
+                final String ft = text, fn = note;
+                handler.post(new Runnable() {
+                    @Override public void run() {
+                        if (isFinishing()) { stepsLoading = false; return; }
+                        if (ft != null) {
+                            stepsLoading = false;
+                            tvSteps.setText(ft);
+                        } else {
+                            fetchOnlineSteps(fn);
+                        }
+                    }
+                });
+            }
+        }, "walkroute").start();
+    }
+
+    // ------------------------------------------------------------------ הוראות הליכה מהרשת (OSRM)
+
+    /** offlineNote (אם לא null) = הודעת כשל אופליין שתוצג לפני תוצאת הרשת / שגיאתה. */
+    private void fetchOnlineSteps(final String offlineNote) {
         // שרת הולכי הרגל של FOSSGIS (השרת הדמו router.project-osrm.org מנתב רכב בלבד).
         // אין פרמטר language - OSRM לא תומך בו ומחזיר HTTP 400; ההוראות מתורגמות לעברית בצד האפליקציה.
         final String url = "https://routing.openstreetmap.de/routed-foot/route/v1/foot/"
@@ -381,15 +508,16 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
                 try {
                     text = fetchSteps(url);
                 } catch (Exception ex) {
-                    err = String.valueOf(ex.getMessage());
+                    err = NavigationHelper.friendlyError(ex);
                 }
                 final String ft = text, fe = err;
                 handler.post(new Runnable() {
                     @Override public void run() {
                         stepsLoading = false;
                         if (isFinishing()) return;
-                        if (fe != null) tvSteps.setText(getString(R.string.nav_dir_steps_failed, fe));
-                        else tvSteps.setText(ft);
+                        String pre = offlineNote == null ? "" : offlineNote + "\n\n";
+                        if (fe != null) tvSteps.setText(pre + getString(R.string.nav_dir_steps_failed, fe));
+                        else tvSteps.setText(pre + ft);
                     }
                 });
             }
@@ -434,7 +562,7 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
                     if (m.length() > 0) eb = ej.optString("code", "") + (ej.optString("code", "").length() > 0 ? ": " : "") + m;
                 } catch (Exception ignored) { }
                 if (eb.length() > 160) eb = eb.substring(0, 160);
-                throw new Exception("קוד " + code + (eb.length() > 0 ? " - " + eb : ""));
+                throw new java.io.IOException(NavigationHelper.httpErrorText(code));
             }
             body = readAll(c.getInputStream());
         } finally {
@@ -443,7 +571,7 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
         JSONObject root = new JSONObject(body);
         JSONArray routes = root.optJSONArray("routes");
         if (routes == null || routes.length() == 0) {
-            throw new Exception("לא נמצא מסלול הליכה (" + root.optString("code", "?") + ")");
+            throw new java.io.IOException("לא נמצא מסלול הליכה בין שתי הנקודות");
         }
         JSONArray steps = routes.getJSONObject(0).getJSONArray("legs").getJSONObject(0).getJSONArray("steps");
         StringBuilder sb = new StringBuilder();

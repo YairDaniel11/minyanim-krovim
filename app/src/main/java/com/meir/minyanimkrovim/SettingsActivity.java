@@ -624,11 +624,12 @@ public class SettingsActivity extends BaseActivity {
     }
 
     /**
-     * ייצוא: ACTION_CREATE_DOCUMENT (API 19+, בלי הרשאות) כשיש במכשיר אפליקציה שמטפלת בו;
-     * אחרת (מכשירי מקשים בלי מנהל מסמכים) כתיבה לתיקיית ההורדות / לאחסון הפרטי-חיצוני של האפליקציה.
+     * ייצוא: ACTION_CREATE_DOCUMENT רק ב-API 29+. במכשירים ישנים / מכשירי מקשים אפליקציית "קבצים"
+     * של המערכת קורסת ("לצערנו קבצים עצר") כשנפתח בורר השמירה, ולכן שם כותבים ישירות לתיקיית
+     * ההורדות / לאחסון הפרטי-חיצוני של האפליקציה, בלי לפתוח את בורר המערכת בכלל.
      */
     private void startBackupExport() {
-        if (Build.VERSION.SDK_INT >= 19) {
+        if (Build.VERSION.SDK_INT >= 29) {
             Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
             intent.addCategory(Intent.CATEGORY_OPENABLE);
             intent.setType("application/json");
@@ -653,7 +654,13 @@ public class SettingsActivity extends BaseActivity {
     }
 
     private void writeBackupToUri(Uri uri) {
+        if (uri == null) {
+            Toast.makeText(this, getString(R.string.backup_export_fail, getString(R.string.backup_err_generic)),
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
         try {
+            BackupManager.buildJson(this); // אימות שהבנייה עובדת לפני פתיחת הקובץ (שלא יישאר קובץ ריק)
             java.io.OutputStream out = getContentResolver().openOutputStream(uri);
             if (out == null) throw new java.io.IOException("no stream");
             try {
@@ -663,7 +670,7 @@ public class SettingsActivity extends BaseActivity {
             }
             Toast.makeText(this, R.string.backup_export_ok_generic, Toast.LENGTH_LONG).show();
         } catch (Exception e) {
-            Toast.makeText(this, getString(R.string.backup_export_fail, String.valueOf(e.getMessage())),
+            Toast.makeText(this, getString(R.string.backup_export_fail, friendlyIoError(e)),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -688,7 +695,7 @@ public class SettingsActivity extends BaseActivity {
             Toast.makeText(this, getString(R.string.backup_export_ok, f.getAbsolutePath()),
                     Toast.LENGTH_LONG).show();
         } catch (Exception e) {
-            Toast.makeText(this, getString(R.string.backup_export_fail, String.valueOf(e.getMessage())),
+            Toast.makeText(this, getString(R.string.backup_export_fail, friendlyIoError(e)),
                     Toast.LENGTH_LONG).show();
         }
     }
@@ -734,7 +741,7 @@ public class SettingsActivity extends BaseActivity {
         } catch (BackupManager.BackupException e) {
             Toast.makeText(this, getString(R.string.backup_import_fail, e.getMessage()), Toast.LENGTH_LONG).show();
         } catch (Exception e) {
-            Toast.makeText(this, getString(R.string.backup_import_fail, String.valueOf(e.getMessage())),
+            Toast.makeText(this, getString(R.string.backup_import_fail, friendlyIoError(e)),
                     Toast.LENGTH_LONG).show();
         } finally {
             if (in != null) {
@@ -743,13 +750,23 @@ public class SettingsActivity extends BaseActivity {
         }
     }
 
+    /** הודעה בעברית לשגיאת קובץ (בלי טקסט טכני/אנגלי גולמי). */
+    private String friendlyIoError(Exception e) {
+        if (e instanceof SecurityException) return getString(R.string.backup_err_denied);
+        String m = e.getMessage() == null ? "" : e.getMessage().toLowerCase(Locale.US);
+        if (m.contains("enospc") || m.contains("space")) return getString(R.string.backup_err_space);
+        if (m.contains("eacces") || m.contains("permission") || m.contains("not writable")
+                || m.contains("read-only") || m.contains("erofs")) return getString(R.string.backup_err_denied);
+        return getString(R.string.backup_err_generic);
+    }
+
     private void importFile(Uri uri) {
         try {
             MinyanDataStore.importFromUri(this, uri);
             Toast.makeText(this, R.string.btn_load_file, Toast.LENGTH_SHORT).show();
             refreshSourceUi();
         } catch (Exception e) {
-            String msg = getString(R.string.label_load_error, e.getMessage());
+            String msg = getString(R.string.label_load_error, friendlyIoError(e));
             Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
         }
     }

@@ -211,6 +211,7 @@
     <string name="widget_zman_none_left">אין עוד זמנים היום</string>
     <!-- מסך ראשי: צ'יפים, תג זמן, גיליון תחתון, תזכורת, באנר עדכון -->
     <string name="main_chip_near">קרובה</string>
+    <string name="label_loading">טוען נתונים...</string>
     <string name="main_chip_all">הכל</string>
     <string name="main_filter_empty">אין מניינים בסינון הזה</string>
     <string name="main_badge_min">%1$d ד\'</string>
@@ -259,6 +260,8 @@
     <string name="geo_slot_none">לא הוגדר מיקום</string>
     <string name="geo_slot_active">(פעיל)</string>
     <string name="geo_set_location">הגדרת מיקום…</string>
+    <string name="main_pick_location">בחירת מיקום</string>
+    <string name="geo_add_location">הוספת מיקום</string>
     <string name="geo_edit_name">עריכת שם</string>
     <string name="geo_delete">מחיקת מיקום</string>
     <string name="geo_method_title">הגדרת מיקום: %1$s</string>
@@ -337,6 +340,7 @@
     <string name="nav_app_internal">כיוון ומרחק (אופליין)</string>
     <string name="nav_app_pick">אפליקציית ניווט…</string>
     <string name="nav_app_pick_title">אפליקציית ניווט מועדפת</string>
+    <string name="nav_osmand_no_origin">גרסת OsmAnd שלך לא מקבלת נקודת מוצא מבחוץ - הניווט יתחיל מהמיקום הנוכחי. אפשר לקבוע מוצא ידנית ב-OsmAnd</string>
     <string name="nav_open_failed">לא ניתן לפתוח את אפליקציית הניווט</string>
     <string name="nav_locating">מאתר מיקום…</string>
     <string name="nav_dir_title">כיוון ומרחק</string>
@@ -353,9 +357,32 @@
     <string name="nav_dir_back">חזרה</string>
     <string name="nav_dir_steps_btn">הצג הוראות הליכה (דורש אינטרנט)</string>
     <string name="nav_dir_steps_loading">טוען הוראות…</string>
-    <string name="nav_dir_steps_failed">טעינת ההוראות נכשלה: %1$s</string>
+    <string name="nav_dir_steps_failed">לא ניתן לטעון הוראות הליכה. %1$s</string>
     <string name="nav_dir_steps_note">ההוראות מתקבלות משירות ציבורי חיצוני ברשת</string>
     <string name="nav_dir_steps_need_origin">נדרשת נקודת מוצא כדי לחשב מסלול</string>
+    <!-- הוראות הליכה אופליין (WalkInstructions): where = "ברחוב X"/"בשביל"/"במדרכה" (על walk_on_street: %1$s = "רחוב X" או שם שכבר מתחיל במילת סוג), מטרים = %d -->
+    <string name="walk_depart">התחל ללכת %1$s (%2$d מטר)</string>
+    <string name="walk_straight">המשך ישר %1$s (%2$d מטר)</string>
+    <string name="walk_turn_line">%1$s %2$s (%3$d מטר)</string>
+    <string name="walk_turn_slight_right">פנה קלות ימינה</string>
+    <string name="walk_turn_right">פנה ימינה</string>
+    <string name="walk_turn_sharp_right">פנה בחדות ימינה</string>
+    <string name="walk_turn_slight_left">פנה קלות שמאלה</string>
+    <string name="walk_turn_left">פנה שמאלה</string>
+    <string name="walk_turn_sharp_left">פנה בחדות שמאלה</string>
+    <string name="walk_turn_uturn">פנה פרסה</string>
+    <string name="walk_cross">חצה את הכביש (%1$d מטר)</string>
+    <string name="walk_cross_named">חצה את %1$s (%2$d מטר)</string>
+    <string name="walk_steps">עלה/רד במדרגות %1$s (%2$d מטר)</string>
+    <string name="walk_and">%1$s ו%2$s</string>
+    <string name="walk_arrive">הגעת ליעד</string>
+    <string name="walk_on_street">ב%1$s</string>
+    <string name="walk_on_path">בשביל</string>
+    <string name="walk_on_sidewalk">במדרכה</string>
+    <string name="walk_btn_offline">הצג הוראות הליכה (אופליין)</string>
+    <string name="walk_offline_header">הוראות הליכה (אופליין): %1$s, כ-%2$d דקות</string>
+    <string name="walk_far_from_path">אחת הנקודות רחוקה מדי מרשת הרחובות והשבילים במאגר האופליין, לכן מוצג כיוון אווירי בלבד</string>
+    <string name="walk_no_route">לא נמצא מסלול הליכה בין הנקודות במאגר האופליין. מוצג כיוון אווירי בלבד</string>
     <string name="nav_dir_n">צפון</string>
     <string name="nav_dir_ne">צפון-מזרח</string>
     <string name="nav_dir_e">מזרח</string>
@@ -406,5 +433,19 @@
     <string name="ui_dir_change_origin">שנה מוצא</string>
     <string name="ui_dir_you">אתה</string>
     <string name="addr_about_header">אודות ומקורות</string>
-    <string name="addr_about_credits">© תורמי OpenStreetMap (ODbL) - נתוני רחובות ומספרי בית\nנתוני מניינים: נדרים פלוס</string>
+    <string name="addr_about_credits">© תורמי OpenStreetMap (ODbL) - נתוני רחובות, מספרי בית ומסלולי הליכה אופליין\nנתוני מניינים: נדרים פלוס</string>
+    <!-- שגיאות רשת/הורדה בעברית (DataDownloader) -->
+    <string name="net_err_offline">אין חיבור לאינטרנט. בדוק את החיבור ונסה שוב.</string>
+    <string name="net_err_timeout">החיבור איטי מדי והזמן הקצוב עבר. נסה שוב מאוחר יותר.</string>
+    <string name="net_err_ssl">לא ניתן ליצור חיבור מאובטח. בדוק שתאריך ושעת המכשיר נכונים.</string>
+    <string name="net_err_notfound">הקובץ לא נמצא בשרת. נסה שוב מאוחר יותר.</string>
+    <string name="net_err_limited">השרת חסם זמנית את הבקשה. נסה שוב בעוד כמה דקות.</string>
+    <string name="net_err_server">השרת אינו זמין כרגע. נסה שוב מאוחר יותר.</string>
+    <string name="net_err_dropped">החיבור נותק באמצע ההורדה. נסה שוב.</string>
+    <string name="net_err_toobig">הקובץ שהורד גדול מהצפוי ולכן נדחה.</string>
+    <string name="net_err_corrupt">הקובץ שהורד פגום או לא תקין.</string>
+    <string name="net_err_generic">ההורדה נכשלה. נסה שוב מאוחר יותר.</string>
+    <string name="backup_err_denied">אין הרשאה לכתוב או לקרוא במיקום הזה. נסה מיקום אחר.</string>
+    <string name="backup_err_space">אין מספיק מקום פנוי באחסון.</string>
+    <string name="backup_err_generic">לא ניתן לשמור את הקובץ במיקום שנבחר.</string>
 </resources>

@@ -66,9 +66,14 @@ public class ShulListActivity extends BaseActivity {
             Toast.makeText(this, getString(R.string.label_load_error, e.getMessage()), Toast.LENGTH_LONG).show();
         }
         if (!manageMode) {
+            // מיון א-ב תוך התעלמות מגרשיים/מירכאות/פיסוק (בתחילת השם ובתוכו)
+            final java.text.Collator coll = java.text.Collator.getInstance(new Locale("he", "IL"));
+            final java.util.Map<MinyanDataStore.ShulInfo, String> keys =
+                    new java.util.IdentityHashMap<MinyanDataStore.ShulInfo, String>();
+            for (MinyanDataStore.ShulInfo si : all) keys.put(si, sortKey(si.name));
             Collections.sort(all, new Comparator<MinyanDataStore.ShulInfo>() {
                 @Override public int compare(MinyanDataStore.ShulInfo a, MinyanDataStore.ShulInfo b) {
-                    return a.name.compareTo(b.name);
+                    return coll.compare(keys.get(a), keys.get(b));
                 }
             });
         }
@@ -100,6 +105,18 @@ public class ShulListActivity extends BaseActivity {
             @Override public void afterTextChanged(Editable s) { applyFilter(); }
         });
         applyFilter();
+    }
+
+    /** מפתח מיון: בלי תווי פיסוק/גרשיים/מירכאות/רווחים כפולים (נשארות אותיות וספרות בלבד). */
+    static String sortKey(String name) {
+        if (name == null) return "";
+        StringBuilder sb = new StringBuilder(name.length());
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (Character.isLetterOrDigit(c)) sb.append(c);
+            else if (Character.isWhitespace(c) && sb.length() > 0 && sb.charAt(sb.length() - 1) != ' ') sb.append(' ');
+        }
+        return sb.toString().trim();
     }
 
     private void onRowClicked(MinyanDataStore.ShulInfo si) {

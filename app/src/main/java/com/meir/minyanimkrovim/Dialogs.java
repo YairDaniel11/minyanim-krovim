@@ -84,10 +84,17 @@ public final class Dialogs {
 
     /** רשימת בחירה (עובדת עם מקשי החיצים ו-OK). */
     public static Dialog list(final Context c, CharSequence title, CharSequence[] items, final OnChoose cb) {
+        return list(c, title, items, null, cb);
+    }
+
+    /** רשימת בחירה עם אייקון אופציונלי לכל שורה (icons יכול להיות null, וגם איבר בו null). */
+    public static Dialog list(final Context c, CharSequence title, CharSequence[] items,
+                              final android.graphics.drawable.Drawable[] icons, final OnChoose cb) {
         LinearLayout box = new LinearLayout(c);
         final Dialog d = base(c, title, box);
         final int textColor = color(c, R.attr.colorTextMain);
         final int pad = dp(c, 12);
+        final int iconSize = dp(c, 32);
         ListView lv = new ListView(c);
         lv.setAdapter(new ArrayAdapter<CharSequence>(c, 0, items) {
             @Override public View getView(int position, View convertView, ViewGroup parent) {
@@ -97,6 +104,16 @@ public final class Dialogs {
                 tv.setTextSize(16);
                 tv.setPadding(pad, pad, pad, pad);
                 tv.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+                if (icons != null) {
+                    android.graphics.drawable.Drawable ic = position < icons.length ? icons[position] : null;
+                    if (ic != null) ic.setBounds(0, 0, iconSize, iconSize);
+                    tv.setCompoundDrawablePadding(pad);
+                    if (android.os.Build.VERSION.SDK_INT >= 17) {
+                        tv.setCompoundDrawablesRelative(ic, null, null, null);
+                    } else {
+                        tv.setCompoundDrawables(ic, null, null, null);
+                    }
+                }
                 return tv;
             }
         });

@@ -382,7 +382,35 @@ public final class NavigationHelper {
         return R.string.nav_app_ask;
     }
 
-    private static final String[] EXTERNAL = {APP_WAZE, APP_GMAPS, APP_OSMAND, APP_ORGANIC, APP_MAPSME};
+    /** אייקוני האפליקציות המותקנות (null לשורות בלי אפליקציה: ברירת מחדל/אופליין). */
+    private static android.graphics.drawable.Drawable[] iconsFor(Context c, List<String> keys) {
+        android.graphics.drawable.Drawable[] out = new android.graphics.drawable.Drawable[keys.size()];
+        PackageManager pm = c.getPackageManager();
+        for (int i = 0; i < out.length; i++) {
+            try {
+                String k = keys.get(i);
+                if (APP_GEO.equals(k)) {
+                    // אפליקציית מפות כלשהי שמטפלת ב-geo: (אייקון הראשונה שאינה מוכרת)
+                    List<ResolveInfo> l = pm.queryIntentActivities(
+                            new Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=0,0")), 0);
+                    for (ResolveInfo ri : l) {
+                        String p = ri.activityInfo.packageName;
+                        if (!PKG_GMAPS.equals(p) && !PKG_WAZE.equals(p) && !PKG_ORGANIC.equals(p)
+                                && !PKG_MAPSME.equals(p) && !isOsmand(p)) {
+                            out[i] = ri.loadIcon(pm);
+                            break;
+                        }
+                    }
+                } else {
+                    String pkg = pkgOf(c, k);
+                    if (pkg != null) out[i] = pm.getApplicationIcon(pkg);
+                }
+            } catch (Exception ignored) { }
+        }
+        return out;
+    }
+
+    private static final String[] EXTERNAL ={APP_WAZE, APP_GMAPS, APP_OSMAND, APP_ORGANIC, APP_MAPSME};
 
     /** האם קיימת אפליקציה (שאינה אחת המוכרות) שמטפלת ב-geo:. */
     private static boolean hasOtherGeoApp(Context c) {
@@ -429,7 +457,7 @@ public final class NavigationHelper {
         for (int i = 0; i < labels.length; i++) {
             labels[i] = a.getString(labelRes(keys.get(i))) + (keys.get(i).equals(cur) ? " (נבחר)" : "");
         }
-        Dialogs.list(a, a.getString(R.string.nav_app_pick_title), labels, new Dialogs.OnChoose() {
+        Dialogs.list(a, a.getString(R.string.nav_app_pick_title), labels, iconsFor(a, keys), new Dialogs.OnChoose() {
             @Override public void onChoose(int index) {
                 prefs(a).edit().putString(K_APP, keys.get(index)).apply();
                 if (onChanged != null) onChanged.run();
@@ -452,27 +480,59 @@ public final class NavigationHelper {
         if (hasOtherGeoApp(a)) keys.add(APP_GEO);
         if (keys.isEmpty()) { openDirection(a, destLat, destLon, destName, o); return; }
         keys.add(APP_INTERNAL);
-        final String pick = "pick";
-        keys.add(pick);
+        // (הוסרה השורה "אפליקציית ניווט..." שפתחה רשימה זהה; ברירת מחדל נקבעת בלחיצה ארוכה על "נווט"/בהגדרות)
         CharSequence[] labels = new CharSequence[keys.size()];
-        for (int i = 0; i < labels.length; i++) {
-            labels[i] = pick.equals(keys.get(i)) ? a.getString(R.string.nav_app_pick)
-                    : a.getString(labelRes(keys.get(i)));
-        }
-        Dialogs.list(a, a.getString(R.string.nav_open_in), labels, new Dialogs.OnChoose() {
+        for (int i = 0; i < labels.length; i++) labels[i] = a.getString(labelRes(keys.get(i)));
+        Dialogs.list(a, a.getString(R.string.nav_open_in), labels, iconsFor(a, keys), new Dialogs.OnChoose() {
             @Override public void onChoose(int index) {
                 String k = keys.get(index);
-                if (pick.equals(k)) {
-                    showAppChooser(a, new Runnable() {
-                        @Override public void run() { start(a, destLat, destLon, destName); }
-                    });
-                } else if (APP_INTERNAL.equals(k)) {
+                if (APP_INTERNAL.equals(k)) {
                     openDirection(a, destLat, destLon, destName, o);
                 } else if (!launch(a, k, destLat, destLon, destName, o)) {
                     Toast.makeText(a, R.string.nav_open_failed, Toast.LENGTH_LONG).show();
                 }
             }
         });
+    }
+
+    // ------------------------------------------------------------------ הודעות שגיאה ידידותיות
+
+    /** טקסט עברי ברור לשגיאת HTTP לפי הקוד. */
+    public static String httpErrorText(int code) {
+        if (code == 429) return "נשלחו יותר מדי בקשות לשרת. נסו שוב בעוד דקה";
+        if (code == 400 || code == 404) return "השרת לא הצליח לחשב מסלול בין הנקודות האלה";
+        if (code >= 500) return "השרת אינו זמין כרגע. נסו שוב מאוחר יותר";
+        return "השרת החזיר תשובה לא צפויה (קוד " + code + ")";
+    }
+
+    private static boolean hasHebrew(String s) {
+        if (s == null) return false;
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch >= 0x0590 && ch <= 0x05FF) return true;
+        }
+        return false;
+    }
+
+    /** ממיר חריגת רשת להודעה בעברית (בלי טקסט טכני/אנגלי). הודעות עבריות שכבר נוסחו - נשמרות. */
+    public static String friendlyError(Throwable e) {
+        Throwable t = e;
+        for (int i = 0; i < 5 && t != null; i++) {
+            if (t instanceof java.net.UnknownHostException || t instanceof java.net.NoRouteToHostException
+                    || t instanceof java.net.ConnectException) {
+                return "אין חיבור לאינטרנט או שהשרת אינו זמין. בדקו את החיבור ונסו שוב";
+            }
+            if (t instanceof java.net.SocketTimeoutException) {
+                return "תם הזמן הקצוב לתשובה מהשרת. נסו שוב";
+            }
+            if (t instanceof javax.net.ssl.SSLException) {
+                return "לא ניתן ליצור חיבור מאובטח לשרת (בדקו שהתאריך והשעה במכשיר נכונים)";
+            }
+            t = t.getCause();
+        }
+        if (e != null && hasHebrew(e.getMessage())) return e.getMessage();
+        if (e instanceof java.io.IOException) return "אירעה שגיאת תקשורת. נסו שוב";
+        return "אירעה שגיאה לא צפויה. נסו שוב";
     }
 
     private static String coord(double v) {
@@ -494,9 +554,22 @@ public final class NavigationHelper {
         } else if (APP_OSMAND.equals(key)) {
             String pkg = osmandPkg(a);
             if (pkg == null) return false;
-            i = new Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + dest + "&mode=w"));
-            i.setPackage(pkg);
-            if (i.resolveActivity(a.getPackageManager()) == null) i = geoIntent(lat, lon, name, pkg);
+            i = null;
+            if (o.type != TYPE_GPS) {
+                // OsmAnd (גרסאות חדשות) תומך בנקודת מוצא ובפרופיל הליכה: osmandmaps://navigate?...
+                // ה-URI google.navigation תמיד מנווט מהמיקום הנוכחי ולכן לא מתאים כשבחרו מוצא.
+                Intent oi = new Intent(Intent.ACTION_VIEW, Uri.parse("osmandmaps://navigate?start_lat="
+                        + coord(o.lat) + "&start_lon=" + coord(o.lon) + "&dest_lat=" + coord(lat)
+                        + "&dest_lon=" + coord(lon) + "&profile=pedestrian&force=true"));
+                oi.setPackage(pkg);
+                if (oi.resolveActivity(a.getPackageManager()) != null) i = oi;
+                else Toast.makeText(a, R.string.nav_osmand_no_origin, Toast.LENGTH_LONG).show();
+            }
+            if (i == null) {
+                i = new Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + dest + "&mode=w"));
+                i.setPackage(pkg);
+                if (i.resolveActivity(a.getPackageManager()) == null) i = geoIntent(lat, lon, name, pkg);
+            }
         } else if (APP_ORGANIC.equals(key)) {
             i = geoIntent(lat, lon, name, PKG_ORGANIC);
         } else if (APP_MAPSME.equals(key)) {

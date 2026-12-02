@@ -48,7 +48,7 @@ public class DataDownloader {
                     main.post(new Runnable() { @Override public void run() { cb.onSuccess(updated, gen); } });
                 } catch (final Exception e) {
                     main.post(new Runnable() {
-                        @Override public void run() { cb.onError(String.valueOf(e.getMessage())); }
+                        @Override public void run() { cb.onError(friendlyMessage(app, e)); }
                     });
                 }
             }
@@ -68,19 +68,48 @@ public class DataDownloader {
         conn.setRequestProperty("User-Agent", "minyanim-krovim-app");
         try {
             int code = conn.getResponseCode();
-            if (code != 200) throw new IOException("השרת החזיר שגיאה " + code);
+            if (code != 200) throw new HttpStatusException(code);
             InputStream in = conn.getInputStream();
             ByteArrayOutputStream out = new ByteArrayOutputStream(1 << 20);
             byte[] buf = new byte[16384];
             int n;
             while ((n = in.read(buf)) > 0) {
                 out.write(buf, 0, n);
-                if (out.size() > MAX_BYTES) throw new IOException("הקובץ גדול מהצפוי");
+                if (out.size() > MAX_BYTES) throw new IOException("too big");
             }
             return out.toString("UTF-8");
         } finally {
             conn.disconnect();
         }
+    }
+
+    /** שגיאת HTTP עם קוד המצב (להמרה להודעה בעברית). */
+    static final class HttpStatusException extends IOException {
+        final int code;
+        HttpStatusException(int code) { super("http " + code); this.code = code; }
+    }
+
+    /** ממיר חריגה להודעה ברורה בעברית (בלי טקסט טכני/אנגלי גולמי). */
+    static String friendlyMessage(Context c, Throwable e) {
+        if (e instanceof java.net.UnknownHostException || e instanceof java.net.ConnectException
+                || e instanceof java.net.NoRouteToHostException) {
+            return c.getString(R.string.net_err_offline);
+        }
+        if (e instanceof java.net.SocketTimeoutException) return c.getString(R.string.net_err_timeout);
+        if (e instanceof javax.net.ssl.SSLException) return c.getString(R.string.net_err_ssl);
+        if (e instanceof HttpStatusException) {
+            int code = ((HttpStatusException) e).code;
+            if (code == 404) return c.getString(R.string.net_err_notfound);
+            if (code == 403 || code == 429) return c.getString(R.string.net_err_limited);
+            return c.getString(R.string.net_err_server);
+        }
+        if (e instanceof java.net.SocketException) return c.getString(R.string.net_err_dropped);
+        String m = e.getMessage();
+        if ("too big".equals(m)) return c.getString(R.string.net_err_toobig);
+        // הודעות העברית שמגיעות מבדיקת הקובץ ב-MinyanDataStore - מוצגות כמות שהן
+        if (m != null && m.matches("(?s).*[\u05D0-\u05EA].*")) return m;
+        if (e instanceof IOException) return c.getString(R.string.net_err_generic);
+        return c.getString(R.string.net_err_corrupt);
     }
 
     private DataDownloader() { }
