@@ -10,3 +10,7 @@ signing-info.txt
 
 # סביבות עבודה זמניות של Claude Code
 .claude/
+
+# עותקים להעלאה לפורום (לא חלק מהאפליקציה)
+*.htm
+minyanim-krovim-icon-180.png
