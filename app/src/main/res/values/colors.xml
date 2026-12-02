@@ -1,46 +1,144 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Material 3 (ערכת צבעים טורקיז). d = כהה, l = בהיר. שמות הצבעים הישנים נשמרו לתאימות. -->
-    <color name="m3d_primary">#53DBC9</color>
-    <color name="m3d_primary_pressed">#3AB5A5</color>
-    <color name="m3d_on_primary">#00201C</color>
-    <color name="m3d_secondary_container">#2F4B47</color>
-    <color name="m3d_secondary_container_pressed">#3D5F5A</color>
-    <color name="m3d_on_secondary_container">#CDE8E2</color>
-    <color name="m3d_surface">#0F1514</color>
-    <color name="m3d_surface_container">#1C2321</color>
-    <color name="m3d_surface_container_high">#262E2C</color>
-    <color name="m3d_on_surface">#DDE4E1</color>
-    <color name="m3d_on_surface_variant">#BFC9C5</color>
-    <color name="m3d_outline">#899390</color>
-    <color name="m3d_error">#FF6B5E</color>
-    <color name="m3d_status">#0F1514</color>
-
-    <color name="m3l_primary">#006A60</color>
-    <color name="m3l_primary_pressed">#00574F</color>
-    <color name="m3l_on_primary">#FFFFFF</color>
-    <color name="m3l_secondary_container">#CCE8E2</color>
-    <color name="m3l_secondary_container_pressed">#B5D6CF</color>
-    <color name="m3l_on_secondary_container">#06201C</color>
-    <color name="m3l_surface">#F4FBF8</color>
-    <color name="m3l_surface_container">#E6EEEB</color>
-    <color name="m3l_surface_container_high">#DDE5E2</color>
-    <color name="m3l_on_surface">#171D1B</color>
-    <color name="m3l_on_surface_variant">#3F4946</color>
-    <color name="m3l_outline">#6F7976</color>
-    <color name="m3l_error">#BA1A1A</color>
-    <color name="m3l_status">#004D43</color>
-
-    <color name="bg_dark">#0F1514</color>
-    <color name="bg_card_dark">#1C2321</color>
-    <color name="text_main_dark">#DDE4E1</color>
-    <color name="text_secondary_dark">#BFC9C5</color>
-
-    <color name="bg_light">#F4FBF8</color>
-    <color name="bg_card_light">#E6EEEB</color>
-    <color name="text_main_light">#171D1B</color>
-    <color name="text_secondary_light">#3F4946</color>
-
-    <color name="accent_teal">#00897B</color>
-    <color name="color_next">#BA1A1A</color>
+    <!-- צבעי ערכות הנושא. שם: ערכה_l|d_תפקיד. l = בהיר, d = כהה. להוספת ערכה: ראו ThemeUtil. -->
+    <!-- teal (בהיר) -->
+    <color name="teal_l_primary">#006A60</color>
+    <color name="teal_l_primary_pressed">#00574F</color>
+    <color name="teal_l_on_primary">#FFFFFF</color>
+    <color name="teal_l_secondary_container">#CCE8E2</color>
+    <color name="teal_l_secondary_container_pressed">#B5D6CF</color>
+    <color name="teal_l_on_secondary_container">#06201C</color>
+    <color name="teal_l_surface">#F4FBF8</color>
+    <color name="teal_l_surface_container">#E6EEEB</color>
+    <color name="teal_l_on_surface">#171D1B</color>
+    <color name="teal_l_on_surface_variant">#3F4946</color>
+    <color name="teal_l_outline">#6F7976</color>
+    <color name="teal_l_error">#BA1A1A</color>
+    <color name="teal_l_status">#004D43</color>
+    <!-- teal (כהה) -->
+    <color name="teal_d_primary">#53DBC9</color>
+    <color name="teal_d_primary_pressed">#3AB5A5</color>
+    <color name="teal_d_on_primary">#00201C</color>
+    <color name="teal_d_secondary_container">#2F4B47</color>
+    <color name="teal_d_secondary_container_pressed">#3D5F5A</color>
+    <color name="teal_d_on_secondary_container">#CDE8E2</color>
+    <color name="teal_d_surface">#0F1514</color>
+    <color name="teal_d_surface_container">#1C2321</color>
+    <color name="teal_d_on_surface">#DDE4E1</color>
+    <color name="teal_d_on_surface_variant">#BFC9C5</color>
+    <color name="teal_d_outline">#899390</color>
+    <color name="teal_d_error">#FF6B5E</color>
+    <color name="teal_d_status">#0F1514</color>
+    <!-- navy (בהיר) -->
+    <color name="navy_l_primary">#1B5FAA</color>
+    <color name="navy_l_primary_pressed">#144E8F</color>
+    <color name="navy_l_on_primary">#FFFFFF</color>
+    <color name="navy_l_secondary_container">#D6E3FF</color>
+    <color name="navy_l_secondary_container_pressed">#BFD3F5</color>
+    <color name="navy_l_on_secondary_container">#001B3E</color>
+    <color name="navy_l_surface">#F8F9FF</color>
+    <color name="navy_l_surface_container">#E8EDF6</color>
+    <color name="navy_l_on_surface">#191C20</color>
+    <color name="navy_l_on_surface_variant">#43474E</color>
+    <color name="navy_l_outline">#73777F</color>
+    <color name="navy_l_error">#BA1A1A</color>
+    <color name="navy_l_status">#0F4A86</color>
+    <!-- navy (כהה) -->
+    <color name="navy_d_primary">#A8C8FF</color>
+    <color name="navy_d_primary_pressed">#8BB3EE</color>
+    <color name="navy_d_on_primary">#00315F</color>
+    <color name="navy_d_secondary_container">#284777</color>
+    <color name="navy_d_secondary_container_pressed">#345588</color>
+    <color name="navy_d_on_secondary_container">#D6E3FF</color>
+    <color name="navy_d_surface">#101418</color>
+    <color name="navy_d_surface_container">#1D2024</color>
+    <color name="navy_d_on_surface">#E1E2E8</color>
+    <color name="navy_d_on_surface_variant">#C3C6CF</color>
+    <color name="navy_d_outline">#8D9199</color>
+    <color name="navy_d_error">#FF6B5E</color>
+    <color name="navy_d_status">#101418</color>
+    <!-- gold (בהיר) -->
+    <color name="gold_l_primary">#8A5100</color>
+    <color name="gold_l_primary_pressed">#6F4100</color>
+    <color name="gold_l_on_primary">#FFFFFF</color>
+    <color name="gold_l_secondary_container">#FFDDB6</color>
+    <color name="gold_l_secondary_container_pressed">#F2C995</color>
+    <color name="gold_l_on_secondary_container">#2C1600</color>
+    <color name="gold_l_surface">#FFFBFF</color>
+    <color name="gold_l_surface_container">#F6EDE3</color>
+    <color name="gold_l_on_surface">#1F1B16</color>
+    <color name="gold_l_on_surface_variant">#4F4539</color>
+    <color name="gold_l_outline">#817567</color>
+    <color name="gold_l_error">#BA1A1A</color>
+    <color name="gold_l_status">#6A3E00</color>
+    <!-- gold (כהה) -->
+    <color name="gold_d_primary">#FFB95F</color>
+    <color name="gold_d_primary_pressed">#E8A24A</color>
+    <color name="gold_d_on_primary">#482900</color>
+    <color name="gold_d_secondary_container">#693C00</color>
+    <color name="gold_d_secondary_container_pressed">#7C4B08</color>
+    <color name="gold_d_on_secondary_container">#FFDDB6</color>
+    <color name="gold_d_surface">#17130B</color>
+    <color name="gold_d_surface_container">#231F17</color>
+    <color name="gold_d_on_surface">#EBE1D9</color>
+    <color name="gold_d_on_surface_variant">#D3C4B4</color>
+    <color name="gold_d_outline">#9C8F80</color>
+    <color name="gold_d_error">#FF6B5E</color>
+    <color name="gold_d_status">#17130B</color>
+    <!-- sepia (בהיר) -->
+    <color name="sepia_l_primary">#7A5C3E</color>
+    <color name="sepia_l_primary_pressed">#634A30</color>
+    <color name="sepia_l_on_primary">#FFFFFF</color>
+    <color name="sepia_l_secondary_container">#F0DFC8</color>
+    <color name="sepia_l_secondary_container_pressed">#E2CDB0</color>
+    <color name="sepia_l_on_secondary_container">#2B1B06</color>
+    <color name="sepia_l_surface">#FBF3E6</color>
+    <color name="sepia_l_surface_container">#F0E6D3</color>
+    <color name="sepia_l_on_surface">#2E2418</color>
+    <color name="sepia_l_on_surface_variant">#5C4D3C</color>
+    <color name="sepia_l_outline">#8A7A66</color>
+    <color name="sepia_l_error">#BA1A1A</color>
+    <color name="sepia_l_status">#5E432A</color>
+    <!-- amoled (כהה) -->
+    <color name="amoled_d_primary">#53DBC9</color>
+    <color name="amoled_d_primary_pressed">#3AB5A5</color>
+    <color name="amoled_d_on_primary">#00201C</color>
+    <color name="amoled_d_secondary_container">#1F3B37</color>
+    <color name="amoled_d_secondary_container_pressed">#2B4D48</color>
+    <color name="amoled_d_on_secondary_container">#CDE8E2</color>
+    <color name="amoled_d_surface">#000000</color>
+    <color name="amoled_d_surface_container">#101414</color>
+    <color name="amoled_d_on_surface">#DDE4E1</color>
+    <color name="amoled_d_on_surface_variant">#BFC9C5</color>
+    <color name="amoled_d_outline">#899390</color>
+    <color name="amoled_d_error">#FF6B5E</color>
+    <color name="amoled_d_status">#000000</color>
+    <!-- graphite (בהיר) -->
+    <color name="graphite_l_primary">#5C6F7B</color>
+    <color name="graphite_l_primary_pressed">#4A5B66</color>
+    <color name="graphite_l_on_primary">#FFFFFF</color>
+    <color name="graphite_l_secondary_container">#DCE3E9</color>
+    <color name="graphite_l_secondary_container_pressed">#C9D2DA</color>
+    <color name="graphite_l_on_secondary_container">#172026</color>
+    <color name="graphite_l_surface">#F5F7F9</color>
+    <color name="graphite_l_surface_container">#E7EBEE</color>
+    <color name="graphite_l_on_surface">#1B1F22</color>
+    <color name="graphite_l_on_surface_variant">#464D53</color>
+    <color name="graphite_l_outline">#737B82</color>
+    <color name="graphite_l_error">#BA1A1A</color>
+    <color name="graphite_l_status">#485863</color>
+    <!-- graphite (כהה) -->
+    <color name="graphite_d_primary">#B5C9D6</color>
+    <color name="graphite_d_primary_pressed">#9DB3C1</color>
+    <color name="graphite_d_on_primary">#1F333E</color>
+    <color name="graphite_d_secondary_container">#3C4F5B</color>
+    <color name="graphite_d_secondary_container_pressed">#485C69</color>
+    <color name="graphite_d_on_secondary_container">#DCE3E9</color>
+    <color name="graphite_d_surface">#101416</color>
+    <color name="graphite_d_surface_container">#1C2024</color>
+    <color name="graphite_d_on_surface">#E0E3E6</color>
+    <color name="graphite_d_on_surface_variant">#C0C7CD</color>
+    <color name="graphite_d_outline">#8A9299</color>
+    <color name="graphite_d_error">#FF6B5E</color>
+    <color name="graphite_d_status">#101416</color>
 </resources>

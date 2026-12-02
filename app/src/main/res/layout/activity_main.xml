@@ -14,6 +14,50 @@
     android:orientation="vertical"
     android:padding="12dp">
 
+    <!-- באנר עדכון (מוצג רק כשיש גרסה חדשה שלא נדחתה) -->
+    <LinearLayout
+        android:id="@+id/updateBanner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="?attr/bgCard"
+        android:padding="8dp"
+        android:visibility="gone"
+        android:layout_marginBottom="8dp">
+
+        <TextView
+            android:id="@+id/tvUpdateText"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:textColor="?attr/colorTextMain"
+            android:textStyle="bold"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btnUpdateDownload"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:background="?attr/bgFilled"
+            android:textColor="?attr/m3OnPrimary"
+            android:textSize="13sp"
+            android:textAllCaps="false"
+            android:text="@string/main_update_download" />
+
+        <Button
+            android:id="@+id/btnUpdateLater"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:background="?attr/bgTonal"
+            android:textColor="?attr/m3OnSecondaryContainer"
+            android:textSize="13sp"
+            android:textAllCaps="false"
+            android:text="@string/main_update_later" />
+    </LinearLayout>
+
     <TextView
         android:id="@+id/tvLocation"
         android:layout_width="match_parent"
@@ -23,6 +67,15 @@
         android:gravity="center"
         android:visibility="gone"
         android:layout_marginBottom="6dp" />
+
+    <!-- כרטיסיות מיקום (בית / עבודה) - נבנות בקוד, מוצגות רק כששני המיקומים מוגדרים -->
+    <LinearLayout
+        android:id="@+id/profileTabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:visibility="gone"
+        android:layout_marginBottom="8dp" />
 
     <!-- שתי שורות קבועות (4+3) שממלאות את כל הרוחב (layout_weight) - כל 7 הימים תמיד גלויים,
          בלי גלילה אופקית (לא אמינה בניווט מקשים). -->
@@ -85,6 +138,13 @@
         android:textStyle="bold"
         android:textSize="13sp"
         android:layout_marginBottom="4dp" />
+
+    <!-- צ'יפים לסינון הרשימה (קרובה / הכל / שחרית / מנחה / ערבית) - שורה עוטפת, נבנים בקוד -->
+    <com.meir.minyanimkrovim.ChipFlowLayout
+        android:id="@+id/chipRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp" />
 
     <!-- רשימת המניינים נבנית בקוד (LinearLayout רגיל, לא ListView) כדי להיגלל יחד עם כל המסך -->
     <LinearLayout

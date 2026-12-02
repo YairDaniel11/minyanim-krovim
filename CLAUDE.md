@@ -1,0 +1,36 @@
+# מניינים קרובים
+
+אפליקציית Android (Java, minSdk 19 - תומכת גם במכשירי מקשים ישנים) שמציגה אילו מניינים מתחילים עכשיו, איזה מניין התחיל לאחרונה, ורשימה שבועית מלאה. נתוני ברירת המחדל ארציים (נדרים פלוס, מוטמעים בבנייה + הורדה מ-GitHub), ואפשר גם קובץ JSON אישי. כוללת זמני היום (חישוב אסטרונומי), התראות, ווידג'ט, שני מיקומים שמורים וערכות נושא.
+
+## מבנה
+- `app/src/main/java/com/meir/minyanimkrovim/` - הקוד:
+  - `MainActivity` - מסך ראשי: כרטיסיות מיקום (בית/עבודה), שורת ימים, צ'יפי סינון תפילה (קרובה/הכל/שחרית/מנחה/ערבית), מניין קרוב/אחרון, רשימה עם פס צד ותג זמן, גיליון תחתון (פרטים + תזכורת), באנר עדכון. חתימת תוכן ב-`populateList` מונעת בנייה מחדש ו"קפיצת גלילה".
+  - `MinyanDataStore`, `MinyanEntry` - טעינה ופענוח (ארצי/קובץ/שניהם); `importNationalFromUri` - ייבוא עדכון נתונים ארצי מהמחשב.
+  - `AreaPrefs` - אזור פעיל + שני חריצי מיקום שמורים (`setProfile`/`setActiveProfile`; הפעיל מועתק לאזור הרגיל, כך שכל שאר הקוד קורא ממנו); `AreaActivity`, `LocationsActivity` (מסך מיקומים שמורים: כתובת/שכונה/בית כנסת/GPS, שם חופשי), `DefaultCities`, `LocationPrefs`.
+  - `AddressGeocoder` - חיפוש כתובת אופליין לפי כתובות בתי הכנסת בנתונים (אינטרפולציה לפי מספר בית; מדויק רק ברחובות עם בית כנסת) + חיפוש באינטרנט (Nominatim) רק בלחיצת המשתמש.
+  - `AppClock` - מקור הזמן היחיד (שעון מכשיר או ידני עם היסט). **להשתמש ב-`AppClock.now()/nowMillis()` ולא ב-`Calendar.getInstance()`/`System.currentTimeMillis()`**; לאזעקות `AppClock.toRealMillis()`.
+  - `SunTimes`, `ZmanimActivity`, `ZmanimList`, `ZmanAlarmStore` - זמני היום והתראות להם.
+  - `AlarmScheduler`, `AlarmReceiver`, `BootReceiver` (גם MY_PACKAGE_REPLACED/TIME_SET/TIMEZONE_CHANGED) - התראות, תזכורות חד-פעמיות ושרידות אתחול/עדכון.
+  - `MinyanWidgetProvider` - ווידג'ט (רענון כל ~5 דקות ב-AlarmManager פנימי).
+  - `UpdateChecker` - בדיקת גרסה חדשה מול GitHub Releases (פעם ב-24 שעות).
+  - `ThemeUtil`, `BaseActivity`, `Dialogs`, `ChipFlowLayout` - ערכות נושא (טורקיז, נייבי, זהב, גרפיט, ספיה-בהיר בלבד, AMOLED-כהה בלבד; הוספת ערכה מתועדת בכותרת `ThemeUtil`), דיאלוגים, שורת צ'יפים עוטפת.
+  - `FileBrowserActivity` - דפדפן קבצים פנימי למכשירים ישנים; `SettingsActivity`, `DataDownloader`, `ShulListActivity`.
+- `data/minyanim-israel.json` - הנתונים הארציים; `tools/update_minyanim.py` + `.github/workflows/weekly-data.yml` - עדכון שבועי.
+- `README.md` - תיאור, נתונים ארציים, וכל פורמט ה-JSON האישי.
+- `.github/workflows/build.yml`, `.gitlab-ci.yml`, `gradlew` + `gradle/wrapper`.
+
+## בנייה והרצה
+- AGP 8.5.2, compileSdk/targetSdk 34, minSdk 19, Java 8 (בלי lambdas בקוד הקיים - מחלקות אנונימיות), applicationId `com.meir.minyanimkrovim`.
+- **המדיניות: אין להוריד SDK/כלים או לבנות מקומית ללא אישור; הבנייה נעשית ב-GitHub Actions.** לכן קוד חדש לא קומפל מקומית - לאמת בבנייה ובמכשיר.
+
+## שחרור / CI
+- `build.yml` (push ל-main + dispatch + weekly-data): בונה APK חתום (release) מסודות GitHub, `versionName` = `1.<run_number>`, ומפרסם GitHub Release (שם הקובץ `minyanim-krovim-<versionName>-<variant>.apk`). כל push ל-main מפרסם גרסה חדשה.
+- `.gitlab-ci.yml`: בנייה דומה ב-GitLab.
+
+## מוסכמות ומלכודות
+- הרשאות: WAKE_LOCK, RECEIVE_BOOT_COMPLETED, POST_NOTIFICATIONS, SCHEDULE_EXACT_ALARM, USE_EXACT_ALARM, READ_EXTERNAL_STORAGE, INTERNET, ACCESS_COARSE/FINE_LOCATION (GPS אופציונלי).
+- Android 10+ בורר קבצים של המערכת; ישנים - דפדפן פנימי.
+- זמני שקיעה/נץ - חישוב אסטרונומי כללי (דיוק 1-2 דקות), לא פסיקה הלכתית.
+- המסך כולו נגלל כיחידה אחת לטובת מכשירי מקשים; ניווט DPAD ופוקוס גלוי חשובים בכל מסך חדש.
+- ווידג'ט (RemoteViews) לא יכול להשתמש ב-`?attr` של הערכה.
+- הערות ותיעוד בעברית.

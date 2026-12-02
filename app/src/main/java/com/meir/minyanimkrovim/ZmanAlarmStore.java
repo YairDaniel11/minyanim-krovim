@@ -104,17 +104,22 @@ public class ZmanAlarmStore {
         LocationPrefs.Coords coords = LocationPrefs.getEffectiveCoords(c);
         if (coords == null) return -1;
         for (int dayOffset = 0; dayOffset < 3; dayOffset++) {
-            Calendar day = Calendar.getInstance();
+            Calendar day = AppClock.now();
             day.setTimeInMillis(nowMillis);
             day.add(Calendar.DAY_OF_YEAR, dayOffset);
             SunTimes.Zmanim z = SunTimes.computeZmanim(coords.lat, coords.lon, day);
             if (!z.valid) continue;
-            int minutes = ZmanimList.minutes(z, a.key) - a.before;
-            day.set(Calendar.HOUR_OF_DAY, 0);
-            day.set(Calendar.MINUTE, 0);
+            int raw = ZmanimList.minutes(z, a.key);
+            if (raw < 0) continue; // זמן לא מוגדר
+            int minutes = raw - a.before;
+            // דקות-מחצות בשעון קיר: קובעים שעה/דקה ביום מנורמל (ולא add על 00:00 - שגוי ביום מעבר שעון)
+            int shift = (int) Math.floor(minutes / 1440.0); // גלישה ליום הקודם/הבא (למשל צאת הכוכבים אחרי חצות)
+            minutes -= shift * 1440;
+            day.add(Calendar.DAY_OF_YEAR, shift);
             day.set(Calendar.SECOND, 0);
             day.set(Calendar.MILLISECOND, 0);
-            day.add(Calendar.MINUTE, minutes);
+            day.set(Calendar.HOUR_OF_DAY, minutes / 60);
+            day.set(Calendar.MINUTE, minutes % 60);
             if (day.getTimeInMillis() > nowMillis + 1000) return day.getTimeInMillis();
         }
         return -1;
@@ -123,13 +128,13 @@ public class ZmanAlarmStore {
     public static void schedule(Context c, Alarm a) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
-        long when = nextTrigger(c, a, System.currentTimeMillis());
+        long when = nextTrigger(c, a, AppClock.nowMillis());
         PendingIntent pi = pendingIntent(c, a.id);
         if (when < 0) {
             am.cancel(pi);
             return;
         }
-        AlarmScheduler.setAt(c, am, when, pi);
+        AlarmScheduler.setAt(c, am, AppClock.toRealMillis(when), pi); // when = זמן אפליקציה
     }
 
     private static void cancel(Context c, Alarm a) {

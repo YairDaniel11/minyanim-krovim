@@ -2,6 +2,8 @@ package com.meir.minyanimkrovim;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.DatePickerDialog;
+import android.app.TimePickerDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -10,20 +12,27 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.format.DateFormat;
+import android.text.style.ForegroundColorSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
+import android.widget.DatePicker;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.NumberPicker;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.TextView;
+import android.widget.TimePicker;
 import android.widget.Toast;
 
+import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 
@@ -42,7 +51,10 @@ public class SettingsActivity extends BaseActivity {
     private TextView tvSourceNote, tvLocationStatus;
     private EditText etLat, etLon;
     private LinearLayout zmanAlarmList;
-    private boolean updatingSourceUi;
+    private boolean updatingSourceUi, updatingThemeUi, updatingClockUi;
+    private RadioGroup rgClock;
+    private TextView tvClockNow;
+    private View clockManualBox;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -86,6 +98,7 @@ public class SettingsActivity extends BaseActivity {
         });
 
         setupThemeSelector();
+        setupClockSection();
     }
 
     @Override
@@ -93,6 +106,7 @@ public class SettingsActivity extends BaseActivity {
         super.onResume();
         refreshSourceUi();
         refreshLocationStatus();
+        refreshClockUi();
     }
 
     // ------------------------------------------------------------------ מקור הנתונים
@@ -285,15 +299,15 @@ public class SettingsActivity extends BaseActivity {
     // ------------------------------------------------------------------ ערכת נושא
 
     private void setupThemeSelector() {
-        String mode = ThemeUtil.getMode(this);
-        int checkedId = ThemeUtil.MODE_LIGHT.equals(mode) ? R.id.rbThemeLight
-                : ThemeUtil.MODE_DARK.equals(mode) ? R.id.rbThemeDark
-                : R.id.rbThemeSystem;
-        ((RadioButton) findViewById(checkedId)).setChecked(true);
+        findViewById(R.id.btnThemePalette).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { showPaletteDialog(); }
+        });
+        refreshThemeUi();
 
         rgTheme.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
             @Override
             public void onCheckedChanged(RadioGroup group, int checkedId) {
+                if (updatingThemeUi) return;
                 String newMode = checkedId == R.id.rbThemeLight ? ThemeUtil.MODE_LIGHT
                         : checkedId == R.id.rbThemeDark ? ThemeUtil.MODE_DARK
                         : ThemeUtil.MODE_SYSTEM;
@@ -301,6 +315,130 @@ public class SettingsActivity extends BaseActivity {
                 recreate();
             }
         });
+    }
+
+    /** מציג את הערכה הנוכחית על הכפתור, ומסנכרן את בורר בהיר/כהה (מושבת בערכה חד-מצבית). */
+    private void refreshThemeUi() {
+        updatingThemeUi = true;
+        ThemeUtil.Palette p = ThemeUtil.getPalette(this);
+        ((Button) findViewById(R.id.btnThemePalette)).setText(
+                getString(R.string.theme_palette_label, getString(p.labelRes)));
+
+        TextView note = (TextView) findViewById(R.id.tvThemeModeNote);
+        boolean both = p.supportsBoth();
+        for (int i = 0; i < rgTheme.getChildCount(); i++) rgTheme.getChildAt(i).setEnabled(both);
+        int checkedId;
+        if (both) {
+            String mode = ThemeUtil.getMode(this);
+            checkedId = ThemeUtil.MODE_LIGHT.equals(mode) ? R.id.rbThemeLight
+                    : ThemeUtil.MODE_DARK.equals(mode) ? R.id.rbThemeDark
+                    : R.id.rbThemeSystem;
+            note.setVisibility(View.GONE);
+        } else {
+            checkedId = p.supportsDark() ? R.id.rbThemeDark : R.id.rbThemeLight;
+            note.setText(p.supportsDark() ? R.string.theme_mode_fixed_dark : R.string.theme_mode_fixed_light);
+            note.setVisibility(View.VISIBLE);
+        }
+        ((RadioButton) findViewById(checkedId)).setChecked(true);
+        updatingThemeUi = false;
+    }
+
+    /** דיאלוג רשימה: לכל ערכה נקודה בצבע הראשי שלה; הערכה הנוכחית מסומנת ב-V. */
+    private void showPaletteDialog() {
+        final ThemeUtil.Palette[] all = ThemeUtil.PALETTES;
+        String currentId = ThemeUtil.getPalette(this).id;
+        boolean dark = ThemeUtil.isDarkMode(this);
+        CharSequence[] labels = new CharSequence[all.length];
+        for (int i = 0; i < all.length; i++) {
+            int swatchRes = dark ? (all[i].swatchDark != 0 ? all[i].swatchDark : all[i].swatchLight)
+                    : (all[i].swatchLight != 0 ? all[i].swatchLight : all[i].swatchDark);
+            int color = getResources().getColor(swatchRes); // getColor(int) - בטוח ל-API 19
+            String text = "\u25CF  " + getString(all[i].labelRes) + (all[i].id.equals(currentId) ? "  \u2713" : "");
+            SpannableString ss = new SpannableString(text);
+            ss.setSpan(new ForegroundColorSpan(color), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            labels[i] = ss;
+        }
+        Dialogs.list(this, getString(R.string.theme_pick_palette), labels, new Dialogs.OnChoose() {
+            @Override public void onChoose(int which) {
+                if (all[which].id.equals(ThemeUtil.getPalette(SettingsActivity.this).id)) return;
+                ThemeUtil.setPalette(SettingsActivity.this, all[which].id);
+                recreate(); // מחיל את הערכה על המסך (BaseActivity יטפל במסכים האחרים ב-onResume)
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------ שעון ותאריך ידני
+
+    private void setupClockSection() {
+        rgClock = (RadioGroup) findViewById(R.id.rgClock);
+        tvClockNow = (TextView) findViewById(R.id.tvClockNow);
+        clockManualBox = findViewById(R.id.clockManualBox);
+
+        rgClock.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(RadioGroup group, int checkedId) {
+                if (updatingClockUi) return;
+                if (checkedId == R.id.rbClockManual) {
+                    if (!AppClock.isManual(SettingsActivity.this)) {
+                        AppClock.setManualNow(SettingsActivity.this, AppClock.now()); // מתחילים מהשעה הנוכחית
+                    }
+                } else {
+                    AppClock.useDeviceClock(SettingsActivity.this);
+                }
+                onClockChanged();
+            }
+        });
+        findViewById(R.id.btnClockDate).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { pickAppDate(); }
+        });
+        findViewById(R.id.btnClockTime).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { pickAppTime(); }
+        });
+        refreshClockUi();
+    }
+
+    private void refreshClockUi() {
+        updatingClockUi = true;
+        boolean manual = AppClock.isManual(this);
+        ((RadioButton) findViewById(manual ? R.id.rbClockManual : R.id.rbClockDevice)).setChecked(true);
+        updatingClockUi = false;
+        clockManualBox.setVisibility(manual ? View.VISIBLE : View.GONE);
+        tvClockNow.setText(getString(R.string.clock_now_format,
+                DateFormat.format("EEEE, d/M/yyyy  HH:mm", AppClock.now())));
+    }
+
+    private void pickAppDate() {
+        Calendar c = AppClock.now();
+        new DatePickerDialog(this, ThemeUtil.pickerTheme(this), new DatePickerDialog.OnDateSetListener() {
+            @Override public void onDateSet(DatePicker view, int year, int month, int day) {
+                Calendar n = AppClock.now();
+                n.set(year, month, day); // שעה ודקה נשמרות
+                AppClock.setManualNow(SettingsActivity.this, n);
+                onClockChanged();
+            }
+        }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show();
+    }
+
+    private void pickAppTime() {
+        Calendar c = AppClock.now();
+        new TimePickerDialog(this, ThemeUtil.pickerTheme(this), new TimePickerDialog.OnTimeSetListener() {
+            @Override public void onTimeSet(TimePicker view, int hour, int minute) {
+                Calendar n = AppClock.now();
+                n.set(Calendar.HOUR_OF_DAY, hour);
+                n.set(Calendar.MINUTE, minute);
+                n.set(Calendar.SECOND, 0);
+                n.set(Calendar.MILLISECOND, 0);
+                AppClock.setManualNow(SettingsActivity.this, n);
+                onClockChanged();
+            }
+        }, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), true).show();
+    }
+
+    /** אחרי כל שינוי בשעון: כל האזעקות תלויות בו, ולכן מתזמנים אותן מחדש. */
+    private void onClockChanged() {
+        refreshClockUi();
+        AlarmScheduler.rescheduleAllFromPrefs(this); // כולל התראות זמני היום
+        MinyanWidgetProvider.reschedule(this);
     }
 
     // ------------------------------------------------------------------ התראות מניינים
@@ -330,8 +468,7 @@ public class SettingsActivity extends BaseActivity {
     /** בורר השעה המקורי של המכשיר (גלילה תקינה במקשים). */
     private void showTimePickerDialog(final String type, final Button timeButton, final CheckBox checkBox) {
         int cur = AlarmScheduler.getMinutesOfDay(this, type);
-        int theme = ThemeUtil.isDarkMode(this) ? android.R.style.Theme_Holo_Dialog : android.R.style.Theme_Holo_Light_Dialog;
-        new android.app.TimePickerDialog(this, theme, new android.app.TimePickerDialog.OnTimeSetListener() {
+        new android.app.TimePickerDialog(this, ThemeUtil.pickerTheme(this), new android.app.TimePickerDialog.OnTimeSetListener() {
             @Override public void onTimeSet(android.widget.TimePicker view, int hour, int minute) {
                 int newMinutes = hour * 60 + minute;
                 timeButton.setText(formatMinutes(newMinutes) + " - " + getString(R.string.settings_set_time));

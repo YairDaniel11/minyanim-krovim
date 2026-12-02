@@ -18,15 +18,16 @@ import android.widget.TextView;
  */
 public abstract class BaseActivity extends Activity {
 
-    private boolean appliedDark;
+    private int appliedStyle;
     private boolean recreating;
     private TextView headerTitle;
     private TextView headerAction;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        AppClock.init(this); // מקור הזמן (שעון המכשיר / ידני)
         ThemeUtil.applyTheme(this);
-        appliedDark = ThemeUtil.isDarkMode(this);
+        appliedStyle = ThemeUtil.currentStyle(this);
         super.onCreate(savedInstanceState);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
     }
@@ -92,7 +93,7 @@ public abstract class BaseActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (ThemeUtil.isDarkMode(this) != appliedDark) {
+        if (ThemeUtil.currentStyle(this) != appliedStyle) { // שינוי ערכה או מצב בהיר/כהה
             recreating = true;
             recreate();
         }

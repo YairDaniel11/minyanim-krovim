@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- צבעי הווידג'ט (אין attrs של ערכת נושא ב-RemoteViews) - גרסת היום; ללילה ראו values-night -->
+    <color name="widget_bg">#FFFFFFFF</color>
+    <color name="widget_stroke">#FFD0D5DD</color>
+    <color name="widget_text">#FF1B1F24</color>
+    <color name="widget_text_secondary">#FF5C6670</color>
+    <color name="widget_red">#FFC62828</color>
+</resources>

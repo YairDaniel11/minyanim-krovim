@@ -20,31 +20,52 @@ public class AlarmReceiver extends BroadcastReceiver {
     public static final String EXTRA_PRAYER_TYPE = "prayer_type";
     /** התראה לזמן יום (ZmanAlarmStore) - מזהה ההתראה. */
     public static final String EXTRA_ZMAN_ALARM_ID = "zman_alarm_id";
+    /** תזכורת חד-פעמית "צא מהבית" מגיליון המניין (AlarmScheduler.scheduleReminder). */
+    public static final String EXTRA_REMINDER_ID = "reminder_id";
+    public static final String EXTRA_REMINDER_TITLE = "reminder_title";
+    public static final String EXTRA_REMINDER_TEXT = "reminder_text";
     private static final String CHANNEL_ID = "minyanim_alarms";
 
     @Override
-    public void onReceive(Context context, Intent intent) {
-        int zmanAlarmId = intent.getIntExtra(EXTRA_ZMAN_ALARM_ID, -1);
-        String prayerType = intent.getStringExtra(EXTRA_PRAYER_TYPE);
+    public void onReceive(final Context context, Intent intent) {
+        AppClock.init(context);
+        String reminderTitle = intent.getStringExtra(EXTRA_REMINDER_TITLE);
+        if (reminderTitle != null) {
+            postNotification(context, 6000 + (intent.getIntExtra(EXTRA_REMINDER_ID, 0) % 1000),
+                    reminderTitle, intent.getStringExtra(EXTRA_REMINDER_TEXT));
+            return;
+        }
+        final int zmanAlarmId = intent.getIntExtra(EXTRA_ZMAN_ALARM_ID, -1);
+        final String prayerType = intent.getStringExtra(EXTRA_PRAYER_TYPE);
         if (zmanAlarmId < 0 && prayerType == null) return;
 
-        PowerManager.WakeLock wakeLock = null;
-        try {
-            PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
-            if (pm != null) {
-                wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MinyanimKrovim::AlarmLock");
-                wakeLock.acquire(20000); // תקרת ביטחון - 20 שניות, משוחרר ידנית קודם לכן
+        // טעינת JSON גדול וחישובים - לא על ה-main thread
+        final PendingResult pending = goAsync();
+        final Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                PowerManager.WakeLock wakeLock = null;
+                try {
+                    PowerManager pm = (PowerManager) app.getSystemService(Context.POWER_SERVICE);
+                    if (pm != null) {
+                        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MinyanimKrovim::AlarmLock");
+                        wakeLock.acquire(20000); // תקרת ביטחון - 20 שניות, משוחרר ידנית קודם לכן
+                    }
+                    if (zmanAlarmId >= 0) {
+                        handleZmanAlarm(app, zmanAlarmId);
+                    } else {
+                        handlePrayerAlarm(app, prayerType);
+                    }
+                } catch (Exception ignored) {
+                } finally {
+                    if (wakeLock != null && wakeLock.isHeld()) {
+                        wakeLock.release();
+                    }
+                    if (pending != null) pending.finish();
+                }
             }
-            if (zmanAlarmId >= 0) {
-                handleZmanAlarm(context, zmanAlarmId);
-            } else {
-                handlePrayerAlarm(context, prayerType);
-            }
-        } finally {
-            if (wakeLock != null && wakeLock.isHeld()) {
-                wakeLock.release();
-            }
-        }
+        }).start();
     }
 
     // ------------------------------------------------------------------ התראות לזמני היום
@@ -54,7 +75,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         if (alarm == null) return;
 
         String label = context.getString(ZmanimList.labelRes(alarm.key));
-        Calendar zmanTime = Calendar.getInstance();
+        Calendar zmanTime = AppClock.now();
         zmanTime.add(Calendar.MINUTE, alarm.before);
         String clock = String.format(Locale.US, "%02d:%02d",
                 zmanTime.get(Calendar.HOUR_OF_DAY), zmanTime.get(Calendar.MINUTE));
@@ -81,7 +102,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         }
 
         if (all != null && !all.isEmpty()) {
-            Calendar now = Calendar.getInstance();
+            Calendar now = AppClock.now();
             MinyanEntry next = MinyanDataStore.findNextOfPrayerType(all, now, prayerType);
             String title = context.getString(R.string.notif_title_prefix) + " - " + labelForPrayerType(context, prayerType);
             String text;

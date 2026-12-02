@@ -13,6 +13,7 @@
     <attr name="m3OnSecondaryContainer" format="color" />
     <attr name="m3Outline" format="color" />
     <attr name="m3Error" format="color" />
+    <attr name="m3Status" format="color" />
     <!-- drawables שמשתנים לפי ערכת הנושא (reference attrs - עובדים גם ב-API 19) -->
     <attr name="bgFilled" format="reference" />
     <attr name="bgTonal" format="reference" />

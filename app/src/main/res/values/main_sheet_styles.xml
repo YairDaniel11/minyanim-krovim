@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- אנימציית חלון לגיליון התחתון של המסך הראשי -->
+    <style name="MainSheetAnim">
+        <item name="android:windowEnterAnimation">@anim/main_sheet_in</item>
+        <item name="android:windowExitAnimation">@anim/main_sheet_out</item>
+    </style>
+</resources>

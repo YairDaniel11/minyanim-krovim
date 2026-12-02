@@ -108,5 +108,104 @@ public class AreaPrefs {
         prefs(c).edit().remove(KEY_HIDDEN).apply();
     }
 
+    // ---- שני מיקומים שמורים (בית / עבודה) ----
+    // המיקום הפעיל תמיד מועתק למפתחות האזור הרגילים (setArea), כך שכל שאר הקוד
+    // (MinyanDataStore, זמני היום וכו') ממשיך לעבוד בלי שינוי.
+
+    public static final int PROFILE_COUNT = 2;
+    private static final String KEY_ACTIVE_PROFILE = "active_profile";
+
+    private static String pk(int slot, String field) {
+        return "profile" + slot + "_" + field;
+    }
+
+    public static boolean hasProfile(Context c, int slot) {
+        SharedPreferences p = prefs(c);
+        return p.contains(pk(slot, "lat")) && p.contains(pk(slot, "lon"));
+    }
+
+    /** התווית שהמשתמש נתן (למשל "בית"); ברירת מחדל "בית" / "עבודה". */
+    public static String getProfileLabel(Context c, int slot) {
+        return prefs(c).getString(pk(slot, "label"), slot == 0 ? "בית" : "עבודה");
+    }
+
+    /** תיאור המיקום (כתובת / שם שכונה). */
+    public static String getProfileName(Context c, int slot) {
+        return prefs(c).getString(pk(slot, "name"), "");
+    }
+
+    /** [lat, lon] או null. */
+    public static double[] getProfileCenter(Context c, int slot) {
+        SharedPreferences p = prefs(c);
+        if (!hasProfile(c, slot)) return null;
+        return new double[]{
+                Double.longBitsToDouble(p.getLong(pk(slot, "lat"), 0)),
+                Double.longBitsToDouble(p.getLong(pk(slot, "lon"), 0))};
+    }
+
+    /** שומר מיקום בחריץ; אם זה החריץ הפעיל (או אין עדיין פעיל) - גם מחיל אותו מיד. */
+    public static void setProfile(Context c, int slot, String label, String name, double lat, double lon) {
+        prefs(c).edit()
+                .putString(pk(slot, "label"), label)
+                .putString(pk(slot, "name"), name)
+                .putLong(pk(slot, "lat"), Double.doubleToLongBits(lat))
+                .putLong(pk(slot, "lon"), Double.doubleToLongBits(lon))
+                .apply();
+        if (getActiveProfile(c) == slot) applyProfile(c, slot);
+    }
+
+    public static void clearProfile(Context c, int slot) {
+        boolean existed = hasProfile(c, slot);
+        boolean wasActive = getActiveProfile(c) == slot;
+        prefs(c).edit().remove(pk(slot, "label")).remove(pk(slot, "name"))
+                .remove(pk(slot, "lat")).remove(pk(slot, "lon")).apply();
+        if (!existed || !wasActive) return; // משתמש בלי פרופילים / מחיקת פרופיל לא פעיל - האזור לא משתנה
+        for (int other = 0; other < PROFILE_COUNT; other++) {
+            if (other != slot && hasProfile(c, other)) {
+                setActiveProfile(c, other); // עובר לפרופיל שנשאר ומחיל אותו
+                return;
+            }
+        }
+        // לא נשאר פרופיל: מנקים את האזור הרגיל כדי לא להישאר "תקועים" על מיקום שנמחק
+        prefs(c).edit().remove(KEY_NAME).remove(KEY_LAT).remove(KEY_LON)
+                .putInt(KEY_ACTIVE_PROFILE, 0).apply();
+    }
+
+    /**
+     * מחליף פרופיל פעיל וגם מתזמן מחדש את מה שתלוי במיקום (התראות זמני היום + ווידג'ט).
+     * נקודה משותפת למסכים - כדי שלא יישכח עדכון.
+     */
+    public static void activateProfileAndReschedule(Context c, int slot) {
+        setActiveProfile(c, slot);
+        refreshLocationDependents(c);
+    }
+
+    /** תזמון מחדש של כל מה שתלוי באזור/מיקום. */
+    public static void refreshLocationDependents(Context c) {
+        ZmanAlarmStore.rescheduleAll(c);
+        MinyanWidgetProvider.reschedule(c);
+    }
+
+    /** האם שני המיקומים הוגדרו (רק אז מוצגות כרטיסיות במסך הראשי). */
+    public static boolean twoProfilesConfigured(Context c) {
+        return hasProfile(c, 0) && hasProfile(c, 1);
+    }
+
+    public static int getActiveProfile(Context c) {
+        return prefs(c).getInt(KEY_ACTIVE_PROFILE, 0);
+    }
+
+    /** מחליף למיקום השמור ומחיל אותו כאזור הפעיל. */
+    public static void setActiveProfile(Context c, int slot) {
+        prefs(c).edit().putInt(KEY_ACTIVE_PROFILE, slot).apply();
+        applyProfile(c, slot);
+    }
+
+    private static void applyProfile(Context c, int slot) {
+        double[] ctr = getProfileCenter(c, slot);
+        if (ctr == null) return;
+        setArea(c, getProfileName(c, slot), ctr[0], ctr[1]);
+    }
+
     private AreaPrefs() { }
 }

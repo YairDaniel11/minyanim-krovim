@@ -83,7 +83,7 @@ public final class Dialogs {
     }
 
     /** רשימת בחירה (עובדת עם מקשי החיצים ו-OK). */
-    public static void list(final Context c, CharSequence title, CharSequence[] items, final OnChoose cb) {
+    public static Dialog list(final Context c, CharSequence title, CharSequence[] items, final OnChoose cb) {
         LinearLayout box = new LinearLayout(c);
         final Dialog d = base(c, title, box);
         final int textColor = color(c, R.attr.colorTextMain);
@@ -111,10 +111,11 @@ public final class Dialogs {
         box.addView(lv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         d.show();
+        return d;
     }
 
     /** אישור/ביטול. */
-    public static void confirm(Context c, CharSequence title, CharSequence yes, CharSequence no,
+    public static Dialog confirm(Context c, CharSequence title, CharSequence yes, CharSequence no,
                                final Runnable onYes) {
         LinearLayout box = new LinearLayout(c);
         final Dialog d = base(c, title, box);
@@ -135,5 +136,6 @@ public final class Dialogs {
         row.addView(bYes, lp);
         box.addView(row);
         d.show();
+        return d;
     }
 }

@@ -1,34 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- שורת מניין: פס אנכי בצד (צבע בקוד) + שלוש שורות טקסט + תג זמן עגול. לחיצה/OK פותחת גיליון תחתון. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/itemRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
     android:background="?attr/bgCard"
     android:focusable="true"
-    android:clickable="false"
+    android:clickable="true"
     android:paddingTop="10dp"
     android:paddingBottom="10dp"
-    android:paddingStart="14dp"
-    android:paddingEnd="14dp">
+    android:paddingStart="10dp"
+    android:paddingEnd="12dp">
+
+    <View
+        android:id="@+id/vBar"
+        android:layout_width="4dp"
+        android:layout_height="match_parent"
+        android:layout_marginEnd="10dp" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvShulName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvPrayerLine"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/tvStatusLine"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <TextView
-        android:id="@+id/tvShulName"
-        android:layout_width="match_parent"
+        android:id="@+id/tvBadge"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textSize="16sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/tvPrayerLine"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textSize="14sp" />
-
-    <TextView
-        android:id="@+id/tvStatusLine"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textSize="14sp"
+        android:layout_marginStart="8dp"
+        android:minWidth="56dp"
+        android:gravity="center"
+        android:paddingStart="10dp"
+        android:paddingEnd="10dp"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
+        android:singleLine="true"
+        android:textSize="13sp"
         android:textStyle="bold" />
 </LinearLayout>

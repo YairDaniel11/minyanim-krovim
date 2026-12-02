@@ -5,6 +5,11 @@
 
     <!-- הורדת קובץ הנתונים העדכני מ-GitHub (מסך "אזור ובתי כנסת") -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- מיקום נוכחי (GPS) להגדרת מיקום שמור - רק ביוזמת המשתמש, בלי Play Services -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -50,6 +55,12 @@
             android:label="@string/area_title" />
 
         <activity
+            android:name=".LocationsActivity"
+            android:exported="false"
+            android:label="@string/geo_locations_title"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+
+        <activity
             android:name=".ShulListActivity"
             android:exported="false"
             android:windowSoftInputMode="stateHidden|adjustResize" />
@@ -65,10 +76,27 @@
             android:exported="false" />
 
         <receiver
+            android:name=".MinyanWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_minyan_info" />
+        </receiver>
+
+        <receiver
             android:name=".BootReceiver"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
 

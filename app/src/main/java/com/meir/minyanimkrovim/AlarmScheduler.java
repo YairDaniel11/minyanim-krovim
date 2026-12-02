@@ -73,14 +73,14 @@ public class AlarmScheduler {
 
     /** מתזמן alarm יחיד ל-HH:mm הקרוב (היום אם עוד לא עבר, אחרת מחר). */
     public static void scheduleNext(Context context, String type, int minutesOfDay) {
-        Calendar target = Calendar.getInstance();
+        Calendar target = AppClock.now();
         int hour = minutesOfDay / 60;
         int minute = minutesOfDay % 60;
         target.set(Calendar.HOUR_OF_DAY, hour);
         target.set(Calendar.MINUTE, minute);
         target.set(Calendar.SECOND, 0);
         target.set(Calendar.MILLISECOND, 0);
-        if (!target.after(Calendar.getInstance())) {
+        if (!target.after(AppClock.now())) {
             target.add(Calendar.DAY_OF_YEAR, 1);
         }
 
@@ -89,10 +89,11 @@ public class AlarmScheduler {
 
         PendingIntent pi = buildPendingIntent(context, type);
 
-        setAt(context, am, target.getTimeInMillis(), pi);
+        // target הוא בזמן האפליקציה; AlarmManager עובד לפי שעון המכשיר האמיתי
+        setAt(context, am, AppClock.toRealMillis(target.getTimeInMillis()), pi);
     }
 
-    /** מתזמן alarm מדויק (ככל שהמערכת מרשה) לרגע הנתון. משותף להתראות המניינים ולהתראות זמני היום. */
+    /** מתזמן alarm מדויק (ככל שהמערכת מרשה) לרגע הנתון - millis = זמן אמיתי של המכשיר (AppClock.toRealMillis). משותף להתראות המניינים ולהתראות זמני היום. */
     public static void setAt(Context context, AlarmManager am, long millis, PendingIntent pi) {
         boolean canExact = true;
         if (Build.VERSION.SDK_INT >= 31 /* Build.VERSION_CODES.S */) {
@@ -110,6 +111,23 @@ public class AlarmScheduler {
             // במקום לקרוס; עדיף התראה שמאחרת מעט על היעדר התראה כלל.
             am.set(AlarmManager.RTC_WAKEUP, millis, pi);
         }
+    }
+
+    /**
+     * תזכורת חד-פעמית ("צא מהבית") עם התראה. realMillis = זמן אמיתי לפי שעון המכשיר
+     * (במצב שעון ידני יש להמיר מראש). לא שורדת אתחול מחדש של המכשיר.
+     */
+    public static void scheduleReminder(Context context, int requestCode, long realMillis,
+                                        String title, String text) {
+        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        Intent intent = new Intent(context, AlarmReceiver.class);
+        intent.putExtra(AlarmReceiver.EXTRA_REMINDER_ID, requestCode);
+        intent.putExtra(AlarmReceiver.EXTRA_REMINDER_TITLE, title);
+        intent.putExtra(AlarmReceiver.EXTRA_REMINDER_TEXT, text);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+        setAt(context, am, realMillis, PendingIntent.getBroadcast(context, requestCode, intent, flags));
     }
 
     public static void cancel(Context context, String type) {

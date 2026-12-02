@@ -206,8 +206,7 @@
         android:textSize="15sp"
         android:layout_marginBottom="6dp" />
 
-    <RadioGroup
-        android:id="@+id/rgTheme"
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
@@ -215,27 +214,136 @@
         android:padding="12dp"
         android:layout_marginBottom="18dp">
 
-        <RadioButton
-            android:id="@+id/rbThemeSystem"
+        <!-- בורר הערכה (דיאלוג רשימה עם נקודת צבע) -->
+        <Button
+            android:id="@+id/btnThemePalette"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/theme_system"
-            android:textColor="?attr/colorTextMain" />
+            android:text="@string/theme_pick_palette" />
 
-        <RadioButton
-            android:id="@+id/rbThemeLight"
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/theme_light"
-            android:textColor="?attr/colorTextMain" />
+            android:text="@string/theme_mode_header"
+            android:textColor="?attr/colorTextSecondary"
+            android:textSize="12sp"
+            android:layout_marginTop="10dp" />
 
-        <RadioButton
-            android:id="@+id/rbThemeDark"
+        <RadioGroup
+            android:id="@+id/rgTheme"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/theme_dark"
-            android:textColor="?attr/colorTextMain" />
-    </RadioGroup>
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/rbThemeSystem"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/theme_system"
+                android:textColor="?attr/colorTextMain" />
+
+            <RadioButton
+                android:id="@+id/rbThemeLight"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/theme_light"
+                android:textColor="?attr/colorTextMain" />
+
+            <RadioButton
+                android:id="@+id/rbThemeDark"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/theme_dark"
+                android:textColor="?attr/colorTextMain" />
+        </RadioGroup>
+
+        <TextView
+            android:id="@+id/tvThemeModeNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="?attr/colorTextSecondary"
+            android:textSize="12sp"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- ===== שעון ותאריך ===== -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/clock_header"
+        android:textColor="?attr/m3Primary"
+        android:textStyle="bold"
+        android:textSize="15sp"
+        android:layout_marginBottom="6dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="?attr/bgCard"
+        android:padding="12dp"
+        android:layout_marginBottom="18dp">
+
+        <RadioGroup
+            android:id="@+id/rgClock"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <RadioButton
+                android:id="@+id/rbClockDevice"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/clock_device"
+                android:textColor="?attr/colorTextMain" />
+            <RadioButton
+                android:id="@+id/rbClockManual"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/clock_manual"
+                android:textColor="?attr/colorTextMain" />
+        </RadioGroup>
+
+        <LinearLayout
+            android:id="@+id/clockManualBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvClockNow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="?attr/colorTextMain"
+                android:textStyle="bold"
+                android:textSize="14sp"
+                android:layout_marginTop="6dp" />
+
+            <Button
+                android:id="@+id/btnClockDate"
+                style="?attr/buttonTonalStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/clock_set_date"
+                android:layout_marginTop="6dp" />
+
+            <Button
+                android:id="@+id/btnClockTime"
+                style="?attr/buttonTonalStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/clock_set_time"
+                android:layout_marginTop="6dp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/clock_hint"
+            android:textColor="?attr/colorTextSecondary"
+            android:textSize="12sp"
+            android:layout_marginTop="8dp" />
+    </LinearLayout>
 
     <!-- ===== התראות מניינים ===== -->
     <TextView

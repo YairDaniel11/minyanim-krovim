@@ -1,83 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="AppTheme.Dark" parent="android:Theme.Holo">
-        <item name="colorBgMain">@color/m3d_surface</item>
-        <item name="colorBgCard">@color/m3d_surface_container</item>
-        <item name="colorTextMain">@color/m3d_on_surface</item>
-        <item name="colorTextSecondary">@color/m3d_on_surface_variant</item>
-        <item name="colorAccent">@color/m3d_primary</item>
-        <item name="colorNext">@color/m3d_error</item>
-        <item name="m3Primary">@color/m3d_primary</item>
-        <item name="m3OnPrimary">@color/m3d_on_primary</item>
-        <item name="m3OnSecondaryContainer">@color/m3d_on_secondary_container</item>
-        <item name="m3Outline">@color/m3d_outline</item>
-        <item name="m3Error">@color/m3d_error</item>
-        <item name="bgFilled">@drawable/bg_filled_d</item>
-        <item name="bgTonal">@drawable/bg_tonal_d</item>
-        <item name="bgCard">@drawable/bg_card_d</item>
-        <item name="buttonTonalStyle">@style/M3TonalButton.Dark</item>
-        <item name="android:windowBackground">@color/m3d_surface</item>
-        <item name="android:buttonStyle">@style/M3Button.Dark</item>
+    <!--
+      מבנה: PlatformDark/PlatformLight = בסיס שתלוי ב-API (Holo כאן, Material ב-values-v21); כל הווידג'טים
+      שלו קוראים צבעים דרך attrs (?attr/...). כל ערכה (AppTheme.<ערכה>.<Light|Dark>) מגדירה רק את ערכי ה-attrs.
+      את הקובץ הזה ואת colors.xml/הדרוואבלים אפשר ליצור מחדש מטבלת צבעים - ראו הערה ב-ThemeUtil.
+    -->
+    <style name="PlatformDark" parent="android:Theme.Holo">
+        <item name="android:buttonStyle">@style/M3Button</item>
+        <item name="buttonTonalStyle">@style/M3TonalButton</item>
         <item name="android:actionBarStyle">@style/M3ActionBar.Dark</item>
         <item name="android:alertDialogTheme">@style/M3Dialog.Dark</item>
         <item name="android:popupMenuStyle">@style/M3PopupMenu.Dark</item>
     </style>
 
-    <style name="M3Button.Dark" parent="android:Widget.Button">
-        <item name="android:background">@drawable/bg_filled_d</item>
-        <item name="android:textColor">@color/m3d_on_primary</item>
-        <item name="android:textSize">14sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textAllCaps">false</item>
-        <item name="android:minHeight">44dp</item>
-        <item name="android:minWidth">0dp</item>
-        <item name="android:gravity">center</item>
-    </style>
-
-    <style name="M3TonalButton.Dark" parent="M3Button.Dark">
-        <item name="android:background">@drawable/bg_tonal_d</item>
-        <item name="android:textColor">@color/m3d_on_secondary_container</item>
-    </style>
-
-    <style name="M3ActionBar.Dark" parent="android:Widget.Holo.ActionBar">
-        <item name="android:background">@drawable/bg_appbar_d</item>
-    </style>
-
-    <style name="M3PopupMenu.Dark" parent="android:Widget.Holo.PopupMenu">
-        <item name="android:popupBackground">@drawable/bg_dialog_d</item>
-    </style>
-
-    <style name="M3Dialog.Dark" parent="android:Theme.Holo.Dialog.NoActionBar">
-        <item name="android:windowBackground">@drawable/bg_dialog_d</item>
-        <item name="android:windowIsFloating">true</item>
-    </style>
-
-    <style name="AppTheme.Light" parent="android:Theme.Holo.Light">
-        <item name="colorBgMain">@color/m3l_surface</item>
-        <item name="colorBgCard">@color/m3l_surface_container</item>
-        <item name="colorTextMain">@color/m3l_on_surface</item>
-        <item name="colorTextSecondary">@color/m3l_on_surface_variant</item>
-        <item name="colorAccent">@color/m3l_primary</item>
-        <item name="colorNext">@color/m3l_error</item>
-        <item name="m3Primary">@color/m3l_primary</item>
-        <item name="m3OnPrimary">@color/m3l_on_primary</item>
-        <item name="m3OnSecondaryContainer">@color/m3l_on_secondary_container</item>
-        <item name="m3Outline">@color/m3l_outline</item>
-        <item name="m3Error">@color/m3l_error</item>
-        <item name="bgFilled">@drawable/bg_filled_l</item>
-        <item name="bgTonal">@drawable/bg_tonal_l</item>
-        <item name="bgCard">@drawable/bg_card_l</item>
-        <item name="buttonTonalStyle">@style/M3TonalButton.Light</item>
-        <item name="android:windowBackground">@color/m3l_surface</item>
-        <item name="android:buttonStyle">@style/M3Button.Light</item>
+    <style name="PlatformLight" parent="android:Theme.Holo.Light">
+        <item name="android:buttonStyle">@style/M3Button</item>
+        <item name="buttonTonalStyle">@style/M3TonalButton</item>
         <item name="android:actionBarStyle">@style/M3ActionBar.Light</item>
         <item name="android:alertDialogTheme">@style/M3Dialog.Light</item>
         <item name="android:popupMenuStyle">@style/M3PopupMenu.Light</item>
     </style>
 
-    <style name="M3Button.Light" parent="android:Widget.Button">
-        <item name="android:background">@drawable/bg_filled_l</item>
-        <item name="android:textColor">@color/m3l_on_primary</item>
+    <style name="M3Button" parent="android:Widget.Button">
+        <item name="android:background">?attr/bgFilled</item>
+        <item name="android:textColor">?attr/m3OnPrimary</item>
         <item name="android:textSize">14sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textAllCaps">false</item>
@@ -86,23 +32,224 @@
         <item name="android:gravity">center</item>
     </style>
 
-    <style name="M3TonalButton.Light" parent="M3Button.Light">
-        <item name="android:background">@drawable/bg_tonal_l</item>
-        <item name="android:textColor">@color/m3l_on_secondary_container</item>
+    <style name="M3TonalButton" parent="M3Button">
+        <item name="android:background">?attr/bgTonal</item>
+        <item name="android:textColor">?attr/m3OnSecondaryContainer</item>
     </style>
 
+    <style name="M3ActionBar.Dark" parent="android:Widget.Holo.ActionBar">
+        <item name="android:background">?attr/colorBgCard</item>
+    </style>
     <style name="M3ActionBar.Light" parent="android:Widget.Holo.Light.ActionBar">
-        <item name="android:background">@drawable/bg_appbar_l</item>
+        <item name="android:background">?attr/colorBgCard</item>
     </style>
 
+    <style name="M3PopupMenu.Dark" parent="android:Widget.Holo.PopupMenu">
+        <item name="android:popupBackground">?attr/bgCard</item>
+    </style>
     <style name="M3PopupMenu.Light" parent="android:Widget.Holo.Light.PopupMenu">
-        <item name="android:popupBackground">@drawable/bg_dialog_l</item>
+        <item name="android:popupBackground">?attr/bgCard</item>
     </style>
 
+    <style name="M3Dialog.Dark" parent="android:Theme.Holo.Dialog.NoActionBar">
+        <item name="android:windowBackground">?attr/bgCard</item>
+        <item name="android:windowIsFloating">true</item>
+    </style>
     <style name="M3Dialog.Light" parent="android:Theme.Holo.Light.Dialog.NoActionBar">
-        <item name="android:windowBackground">@drawable/bg_dialog_l</item>
+        <item name="android:windowBackground">?attr/bgCard</item>
         <item name="android:windowIsFloating">true</item>
     </style>
 
-    <style name="AppTheme" parent="AppTheme.Dark" />
+    <style name="AppTheme.Teal.Light" parent="PlatformLight">
+        <item name="colorBgMain">@color/teal_l_surface</item>
+        <item name="colorBgCard">@color/teal_l_surface_container</item>
+        <item name="colorTextMain">@color/teal_l_on_surface</item>
+        <item name="colorTextSecondary">@color/teal_l_on_surface_variant</item>
+        <item name="colorAccent">@color/teal_l_primary</item>
+        <item name="colorNext">@color/teal_l_error</item>
+        <item name="m3Primary">@color/teal_l_primary</item>
+        <item name="m3OnPrimary">@color/teal_l_on_primary</item>
+        <item name="m3OnSecondaryContainer">@color/teal_l_on_secondary_container</item>
+        <item name="m3Outline">@color/teal_l_outline</item>
+        <item name="m3Error">@color/teal_l_error</item>
+        <item name="m3Status">@color/teal_l_status</item>
+        <item name="bgFilled">@drawable/bg_filled_teal_l</item>
+        <item name="bgTonal">@drawable/bg_tonal_teal_l</item>
+        <item name="bgCard">@drawable/bg_card_teal_l</item>
+        <item name="android:windowBackground">@color/teal_l_surface</item>
+    </style>
+
+    <style name="AppTheme.Teal.Dark" parent="PlatformDark">
+        <item name="colorBgMain">@color/teal_d_surface</item>
+        <item name="colorBgCard">@color/teal_d_surface_container</item>
+        <item name="colorTextMain">@color/teal_d_on_surface</item>
+        <item name="colorTextSecondary">@color/teal_d_on_surface_variant</item>
+        <item name="colorAccent">@color/teal_d_primary</item>
+        <item name="colorNext">@color/teal_d_error</item>
+        <item name="m3Primary">@color/teal_d_primary</item>
+        <item name="m3OnPrimary">@color/teal_d_on_primary</item>
+        <item name="m3OnSecondaryContainer">@color/teal_d_on_secondary_container</item>
+        <item name="m3Outline">@color/teal_d_outline</item>
+        <item name="m3Error">@color/teal_d_error</item>
+        <item name="m3Status">@color/teal_d_status</item>
+        <item name="bgFilled">@drawable/bg_filled_teal_d</item>
+        <item name="bgTonal">@drawable/bg_tonal_teal_d</item>
+        <item name="bgCard">@drawable/bg_card_teal_d</item>
+        <item name="android:windowBackground">@color/teal_d_surface</item>
+    </style>
+
+    <style name="AppTheme.Navy.Light" parent="PlatformLight">
+        <item name="colorBgMain">@color/navy_l_surface</item>
+        <item name="colorBgCard">@color/navy_l_surface_container</item>
+        <item name="colorTextMain">@color/navy_l_on_surface</item>
+        <item name="colorTextSecondary">@color/navy_l_on_surface_variant</item>
+        <item name="colorAccent">@color/navy_l_primary</item>
+        <item name="colorNext">@color/navy_l_error</item>
+        <item name="m3Primary">@color/navy_l_primary</item>
+        <item name="m3OnPrimary">@color/navy_l_on_primary</item>
+        <item name="m3OnSecondaryContainer">@color/navy_l_on_secondary_container</item>
+        <item name="m3Outline">@color/navy_l_outline</item>
+        <item name="m3Error">@color/navy_l_error</item>
+        <item name="m3Status">@color/navy_l_status</item>
+        <item name="bgFilled">@drawable/bg_filled_navy_l</item>
+        <item name="bgTonal">@drawable/bg_tonal_navy_l</item>
+        <item name="bgCard">@drawable/bg_card_navy_l</item>
+        <item name="android:windowBackground">@color/navy_l_surface</item>
+    </style>
+
+    <style name="AppTheme.Navy.Dark" parent="PlatformDark">
+        <item name="colorBgMain">@color/navy_d_surface</item>
+        <item name="colorBgCard">@color/navy_d_surface_container</item>
+        <item name="colorTextMain">@color/navy_d_on_surface</item>
+        <item name="colorTextSecondary">@color/navy_d_on_surface_variant</item>
+        <item name="colorAccent">@color/navy_d_primary</item>
+        <item name="colorNext">@color/navy_d_error</item>
+        <item name="m3Primary">@color/navy_d_primary</item>
+        <item name="m3OnPrimary">@color/navy_d_on_primary</item>
+        <item name="m3OnSecondaryContainer">@color/navy_d_on_secondary_container</item>
+        <item name="m3Outline">@color/navy_d_outline</item>
+        <item name="m3Error">@color/navy_d_error</item>
+        <item name="m3Status">@color/navy_d_status</item>
+        <item name="bgFilled">@drawable/bg_filled_navy_d</item>
+        <item name="bgTonal">@drawable/bg_tonal_navy_d</item>
+        <item name="bgCard">@drawable/bg_card_navy_d</item>
+        <item name="android:windowBackground">@color/navy_d_surface</item>
+    </style>
+
+    <style name="AppTheme.Gold.Light" parent="PlatformLight">
+        <item name="colorBgMain">@color/gold_l_surface</item>
+        <item name="colorBgCard">@color/gold_l_surface_container</item>
+        <item name="colorTextMain">@color/gold_l_on_surface</item>
+        <item name="colorTextSecondary">@color/gold_l_on_surface_variant</item>
+        <item name="colorAccent">@color/gold_l_primary</item>
+        <item name="colorNext">@color/gold_l_error</item>
+        <item name="m3Primary">@color/gold_l_primary</item>
+        <item name="m3OnPrimary">@color/gold_l_on_primary</item>
+        <item name="m3OnSecondaryContainer">@color/gold_l_on_secondary_container</item>
+        <item name="m3Outline">@color/gold_l_outline</item>
+        <item name="m3Error">@color/gold_l_error</item>
+        <item name="m3Status">@color/gold_l_status</item>
+        <item name="bgFilled">@drawable/bg_filled_gold_l</item>
+        <item name="bgTonal">@drawable/bg_tonal_gold_l</item>
+        <item name="bgCard">@drawable/bg_card_gold_l</item>
+        <item name="android:windowBackground">@color/gold_l_surface</item>
+    </style>
+
+    <style name="AppTheme.Gold.Dark" parent="PlatformDark">
+        <item name="colorBgMain">@color/gold_d_surface</item>
+        <item name="colorBgCard">@color/gold_d_surface_container</item>
+        <item name="colorTextMain">@color/gold_d_on_surface</item>
+        <item name="colorTextSecondary">@color/gold_d_on_surface_variant</item>
+        <item name="colorAccent">@color/gold_d_primary</item>
+        <item name="colorNext">@color/gold_d_error</item>
+        <item name="m3Primary">@color/gold_d_primary</item>
+        <item name="m3OnPrimary">@color/gold_d_on_primary</item>
+        <item name="m3OnSecondaryContainer">@color/gold_d_on_secondary_container</item>
+        <item name="m3Outline">@color/gold_d_outline</item>
+        <item name="m3Error">@color/gold_d_error</item>
+        <item name="m3Status">@color/gold_d_status</item>
+        <item name="bgFilled">@drawable/bg_filled_gold_d</item>
+        <item name="bgTonal">@drawable/bg_tonal_gold_d</item>
+        <item name="bgCard">@drawable/bg_card_gold_d</item>
+        <item name="android:windowBackground">@color/gold_d_surface</item>
+    </style>
+
+    <style name="AppTheme.Sepia.Light" parent="PlatformLight">
+        <item name="colorBgMain">@color/sepia_l_surface</item>
+        <item name="colorBgCard">@color/sepia_l_surface_container</item>
+        <item name="colorTextMain">@color/sepia_l_on_surface</item>
+        <item name="colorTextSecondary">@color/sepia_l_on_surface_variant</item>
+        <item name="colorAccent">@color/sepia_l_primary</item>
+        <item name="colorNext">@color/sepia_l_error</item>
+        <item name="m3Primary">@color/sepia_l_primary</item>
+        <item name="m3OnPrimary">@color/sepia_l_on_primary</item>
+        <item name="m3OnSecondaryContainer">@color/sepia_l_on_secondary_container</item>
+        <item name="m3Outline">@color/sepia_l_outline</item>
+        <item name="m3Error">@color/sepia_l_error</item>
+        <item name="m3Status">@color/sepia_l_status</item>
+        <item name="bgFilled">@drawable/bg_filled_sepia_l</item>
+        <item name="bgTonal">@drawable/bg_tonal_sepia_l</item>
+        <item name="bgCard">@drawable/bg_card_sepia_l</item>
+        <item name="android:windowBackground">@color/sepia_l_surface</item>
+    </style>
+
+    <style name="AppTheme.Amoled.Dark" parent="PlatformDark">
+        <item name="colorBgMain">@color/amoled_d_surface</item>
+        <item name="colorBgCard">@color/amoled_d_surface_container</item>
+        <item name="colorTextMain">@color/amoled_d_on_surface</item>
+        <item name="colorTextSecondary">@color/amoled_d_on_surface_variant</item>
+        <item name="colorAccent">@color/amoled_d_primary</item>
+        <item name="colorNext">@color/amoled_d_error</item>
+        <item name="m3Primary">@color/amoled_d_primary</item>
+        <item name="m3OnPrimary">@color/amoled_d_on_primary</item>
+        <item name="m3OnSecondaryContainer">@color/amoled_d_on_secondary_container</item>
+        <item name="m3Outline">@color/amoled_d_outline</item>
+        <item name="m3Error">@color/amoled_d_error</item>
+        <item name="m3Status">@color/amoled_d_status</item>
+        <item name="bgFilled">@drawable/bg_filled_amoled_d</item>
+        <item name="bgTonal">@drawable/bg_tonal_amoled_d</item>
+        <item name="bgCard">@drawable/bg_card_amoled_d</item>
+        <item name="android:windowBackground">@color/amoled_d_surface</item>
+    </style>
+
+    <style name="AppTheme.Graphite.Light" parent="PlatformLight">
+        <item name="colorBgMain">@color/graphite_l_surface</item>
+        <item name="colorBgCard">@color/graphite_l_surface_container</item>
+        <item name="colorTextMain">@color/graphite_l_on_surface</item>
+        <item name="colorTextSecondary">@color/graphite_l_on_surface_variant</item>
+        <item name="colorAccent">@color/graphite_l_primary</item>
+        <item name="colorNext">@color/graphite_l_error</item>
+        <item name="m3Primary">@color/graphite_l_primary</item>
+        <item name="m3OnPrimary">@color/graphite_l_on_primary</item>
+        <item name="m3OnSecondaryContainer">@color/graphite_l_on_secondary_container</item>
+        <item name="m3Outline">@color/graphite_l_outline</item>
+        <item name="m3Error">@color/graphite_l_error</item>
+        <item name="m3Status">@color/graphite_l_status</item>
+        <item name="bgFilled">@drawable/bg_filled_graphite_l</item>
+        <item name="bgTonal">@drawable/bg_tonal_graphite_l</item>
+        <item name="bgCard">@drawable/bg_card_graphite_l</item>
+        <item name="android:windowBackground">@color/graphite_l_surface</item>
+    </style>
+
+    <style name="AppTheme.Graphite.Dark" parent="PlatformDark">
+        <item name="colorBgMain">@color/graphite_d_surface</item>
+        <item name="colorBgCard">@color/graphite_d_surface_container</item>
+        <item name="colorTextMain">@color/graphite_d_on_surface</item>
+        <item name="colorTextSecondary">@color/graphite_d_on_surface_variant</item>
+        <item name="colorAccent">@color/graphite_d_primary</item>
+        <item name="colorNext">@color/graphite_d_error</item>
+        <item name="m3Primary">@color/graphite_d_primary</item>
+        <item name="m3OnPrimary">@color/graphite_d_on_primary</item>
+        <item name="m3OnSecondaryContainer">@color/graphite_d_on_secondary_container</item>
+        <item name="m3Outline">@color/graphite_d_outline</item>
+        <item name="m3Error">@color/graphite_d_error</item>
+        <item name="m3Status">@color/graphite_d_status</item>
+        <item name="bgFilled">@drawable/bg_filled_graphite_d</item>
+        <item name="bgTonal">@drawable/bg_tonal_graphite_d</item>
+        <item name="bgCard">@drawable/bg_card_graphite_d</item>
+        <item name="android:windowBackground">@color/graphite_d_surface</item>
+    </style>
+
+    <!-- ברירת המחדל (מניפסט), לפני שה-Activity מחיל את הערכה שנבחרה -->
+    <style name="AppTheme" parent="AppTheme.Teal.Dark" />
 </resources>

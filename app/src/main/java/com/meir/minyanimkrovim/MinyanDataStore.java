@@ -208,6 +208,17 @@ public class MinyanDataStore {
         return true;
     }
 
+    /**
+     * ייבוא ידני של קובץ נתונים ארצי (minyanim-israel.json שהועתק מהמחשב) - בלי רשת.
+     * עובר אותה בדיקת תקינות כמו הורדה, ונשמר רק אם "generated" חדש מהקיים.
+     * @return true אם נשמר; false אם הנתונים שבמכשיר כבר חדשים או שווים.
+     */
+    public static boolean importNationalFromUri(Context context, Uri uri) throws IOException {
+        InputStream in = context.getContentResolver().openInputStream(uri);
+        if (in == null) throw new IOException("לא ניתן לפתוח את הקובץ שנבחר");
+        return saveDownloadedNational(context, readAll(in));
+    }
+
     // ------------------------------------------------------------------ בתי כנסת באזור
 
     /** בית כנסת מהנתונים הארציים - לרשימות הבחירה. */
@@ -311,7 +322,7 @@ public class MinyanDataStore {
 
     /** קורא את הקובץ השמור ומחזיר רשימה שטוחה של כל המניינים, עם זמני שקיעה/נץ מחושבים ליום הנוכחי. */
     public static List<MinyanEntry> loadAll(Context context) throws IOException, JSONException {
-        return loadAll(context, Calendar.getInstance());
+        return loadAll(context, AppClock.now());
     }
 
     /**

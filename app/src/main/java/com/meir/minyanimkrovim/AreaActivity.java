@@ -2,7 +2,13 @@ package com.meir.minyanimkrovim;
 
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
@@ -19,6 +25,9 @@ public class AreaActivity extends BaseActivity {
 
     private static final int REQUEST_PICK_CENTER = 2001;
     private static final int REQUEST_MANAGE = 2002;
+    private static final int REQUEST_OPEN_DATA = 2003;
+    private static final int REQUEST_BROWSE_DATA = 2004;
+    private static final int REQUEST_STORAGE_PERM = 2005;
 
     private TextView tvCurrent, tvCount, tvDataInfo;
     private Button btnRadius, btnDownload;
@@ -52,6 +61,12 @@ public class AreaActivity extends BaseActivity {
                 }
                 openShulList(REQUEST_MANAGE);
             }
+        });
+        findViewById(R.id.btnLocations).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { startActivity(new Intent(AreaActivity.this, LocationsActivity.class)); }
+        });
+        findViewById(R.id.btnLoadData).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { openDataFilePicker(); }
         });
         btnDownload.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { startDownload(); }
@@ -96,7 +111,14 @@ public class AreaActivity extends BaseActivity {
 
     private void setArea(String name, double lat, double lon) {
         AreaPrefs.setArea(this, name, lat, lon);
-        ZmanAlarmStore.rescheduleAll(this); // האזור קובע גם את מיקום זמני היום
+        // יש פרופיל פעיל מוגדר: שומרים גם אליו (עם התווית הקיימת), כדי שהחלפת כרטיסייה/עריכת שם
+        // לא תחזיר את האזור הישן
+        int active = AreaPrefs.getActiveProfile(this);
+        if (AreaPrefs.hasProfile(this, active)) {
+            AreaPrefs.setProfile(this, active, AreaPrefs.getProfileLabel(this, active),
+                    name == null ? "" : name, lat, lon);
+        }
+        AreaPrefs.refreshLocationDependents(this); // האזור קובע גם את מיקום זמני היום והווידג'ט
         refresh();
     }
 
@@ -120,9 +142,89 @@ public class AreaActivity extends BaseActivity {
         });
     }
 
+    // ---- טעינת קובץ נתונים ארצי שהועתק מהמחשב (אותה גישה כמו בהגדרות: בורר מערכת / דפדפן פנימי) ----
+
+    private void openDataFilePicker() {
+        if (Build.VERSION.SDK_INT < 29) {
+            openInternalBrowser();
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        try {
+            startActivityForResult(Intent.createChooser(intent, getString(R.string.geo_data_load_file)),
+                    REQUEST_OPEN_DATA);
+        } catch (Exception e) {
+            Toast.makeText(this, getString(R.string.geo_import_invalid, String.valueOf(e.getMessage())),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void openInternalBrowser() {
+        if (Build.VERSION.SDK_INT >= 23
+                && checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, REQUEST_STORAGE_PERM);
+            return;
+        }
+        startActivityForResult(new Intent(this, FileBrowserActivity.class), REQUEST_BROWSE_DATA);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQUEST_STORAGE_PERM) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                startActivityForResult(new Intent(this, FileBrowserActivity.class), REQUEST_BROWSE_DATA);
+            } else {
+                Toast.makeText(this, R.string.file_browser_permission_denied, Toast.LENGTH_LONG).show();
+            }
+        }
+    }
+
+    /** קורא ובודק בחוט רקע; מציג: נשמר / כבר חדש / קובץ לא תקין. */
+    private void importDataFile(final Uri uri) {
+        final android.content.Context app = getApplicationContext();
+        final Handler main = new Handler(Looper.getMainLooper());
+        new Thread(new Runnable() {
+            @Override public void run() {
+                boolean saved = false;
+                String err = null;
+                try {
+                    saved = MinyanDataStore.importNationalFromUri(app, uri);
+                } catch (Exception e) {
+                    err = String.valueOf(e.getMessage());
+                }
+                final boolean fs = saved;
+                final String fe = err;
+                main.post(new Runnable() {
+                    @Override public void run() {
+                        if (isFinishing()) return;
+                        if (fe != null) {
+                            Toast.makeText(AreaActivity.this, getString(R.string.geo_import_invalid, fe), Toast.LENGTH_LONG).show();
+                        } else if (fs) {
+                            Toast.makeText(AreaActivity.this,
+                                    getString(R.string.geo_import_saved, MinyanDataStore.nationalGenerated(AreaActivity.this)),
+                                    Toast.LENGTH_LONG).show();
+                        } else {
+                            Toast.makeText(AreaActivity.this, R.string.geo_import_uptodate, Toast.LENGTH_LONG).show();
+                        }
+                        refresh();
+                    }
+                });
+            }
+        }, "data-import").start();
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_OPEN_DATA && resultCode == RESULT_OK && data != null && data.getData() != null) {
+            importDataFile(data.getData());
+        } else if (requestCode == REQUEST_BROWSE_DATA && resultCode == RESULT_OK && data != null) {
+            String path = data.getStringExtra(FileBrowserActivity.EXTRA_SELECTED_PATH);
+            if (path != null) importDataFile(Uri.fromFile(new java.io.File(path)));
+        }
         if (requestCode == REQUEST_PICK_CENTER && resultCode == RESULT_OK && data != null) {
             setArea(data.getStringExtra(ShulListActivity.EXTRA_RESULT_NAME),
                     data.getDoubleExtra(ShulListActivity.EXTRA_RESULT_LAT, 0),

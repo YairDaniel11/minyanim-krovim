@@ -38,7 +38,7 @@ public class ZmanimActivity extends BaseActivity {
     }
 
     private void refresh() {
-        Calendar now = Calendar.getInstance();
+        Calendar now = AppClock.now();
         tvDate.setText(DateFormat.format("EEEE, d/M/yyyy", now));
 
         LocationPrefs.Coords coords = LocationPrefs.getEffectiveCoords(this);

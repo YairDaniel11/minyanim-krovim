@@ -1,22 +1,35 @@
 package com.meir.minyanimkrovim;
 
+import android.app.Dialog;
+import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.text.TextUtils;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Locale;
 
 public class MainActivity extends BaseActivity {
 
@@ -32,6 +45,35 @@ public class MainActivity extends BaseActivity {
     private LinearLayout listMinyanim;
     private final List<Button> dayButtons = new ArrayList<>();
     private int selectedDayOfWeek;
+    /** נשאר true עד שהמשתמש בוחר יום אחר שאינו היום - אז "היום" ממשיך לעקוב אחרי התאריך (חצות). */
+    private boolean followToday = true;
+    /** התאריך (שנה*1000+יום בשנה) שבו חושב "היום" לאחרונה - לזיהוי חציית חצות. */
+    private int lastDateKey = -1;
+    /** הדיאלוג/הגיליון הפתוח כעת - נסגר ב-onPause/onDestroy כדי לא לדלוף חלון. */
+    private Dialog openDialog;
+
+    // ---- העדפות תצוגה, כרטיסיות מיקום, צ'יפים, באנר עדכון ----
+    private static final String VIEW_PREFS = "view_prefs";
+    private static final String KEY_DEFAULT_FILTER = "default_filter";
+    private static final String KEY_UPDATE_VERSION = "update_version";   // "1.N" של העדכון האחרון שנמצא
+    private static final String KEY_UPDATE_URL = "update_url";
+    private static final String KEY_UPDATE_DISMISSED = "update_dismissed"; // מספר הגרסה האחרונה שנדחתה ("אח\"כ")
+    private static final String DEFAULT_RELEASES_URL =
+            "https://github.com/YairDaniel11/minyanim-krovim/releases/latest";
+
+    private static final String FILTER_NEAR = "near";
+    private static final String FILTER_ALL = "all";
+    private static final String[] FILTER_KEYS = {FILTER_NEAR, FILTER_ALL, "shacharit", "mincha", "arvit"};
+
+    private LinearLayout profileTabs, updateBanner;
+    private ChipFlowLayout chipRow;
+    private TextView tvUpdateText;
+    private final TextView[] tabTexts = new TextView[AreaPrefs.PROFILE_COUNT];
+    private final View[] tabLines = new View[AreaPrefs.PROFILE_COUNT];
+    private final TextView[] chips = new TextView[FILTER_KEYS.length];
+    private String currentFilter = FILTER_NEAR;
+    /** מניני היום שנבחר (ממוינים, לפני סינון תצוגה) - למילוי הגיליון התחתון. */
+    private List<MinyanEntry> sheetEntries = new ArrayList<>();
 
     private final Handler handler = new Handler();
     private final Runnable refreshRunnable = new Runnable() {
@@ -57,19 +99,57 @@ public class MainActivity extends BaseActivity {
         tvEmpty = (TextView) findViewById(R.id.tvEmpty);
         dayRow = (LinearLayout) findViewById(R.id.dayRow);
         listMinyanim = (LinearLayout) findViewById(R.id.listMinyanim);
+        profileTabs = (LinearLayout) findViewById(R.id.profileTabs);
+        chipRow = (ChipFlowLayout) findViewById(R.id.chipRow);
+        updateBanner = (LinearLayout) findViewById(R.id.updateBanner);
+        tvUpdateText = (TextView) findViewById(R.id.tvUpdateText);
 
-        selectedDayOfWeek = Calendar.getInstance().get(Calendar.DAY_OF_WEEK);
+        AppClock.init(this);
+        selectedDayOfWeek = AppClock.now().get(Calendar.DAY_OF_WEEK);
+        lastDateKey = dateKey(AppClock.now());
+        String savedFilter = viewPrefs().getString(KEY_DEFAULT_FILTER, FILTER_NEAR);
+        currentFilter = FILTER_NEAR; // ערך לא חוקי = "קרובה"
+        for (String k : FILTER_KEYS) if (k.equals(savedFilter)) currentFilter = savedFilter;
         buildDayRow();
+        buildProfileTabs();
+        buildChips();
+        buildUpdateBannerButtons();
         requestNotificationPermissionIfNeeded();
         // טעינה מיידית - אחרי החלפת ערכת נושא (recreate) אסור להסתמך רק על onResume
         refresh();
+    }
+
+    private static int dateKey(Calendar c) {
+        return c.get(Calendar.YEAR) * 1000 + c.get(Calendar.DAY_OF_YEAR);
+    }
+
+    /** אם התאריך השתנה (חצות) והמשתמש עוקב אחרי "היום" - מזיז את היום שנבחר. */
+    private void syncSelectedDayWithClock() {
+        Calendar now = AppClock.now();
+        int key = dateKey(now);
+        if (key != lastDateKey) {
+            lastDateKey = key;
+            if (followToday) selectedDayOfWeek = now.get(Calendar.DAY_OF_WEEK);
+        }
+    }
+
+    private boolean isGone() {
+        return isFinishing() || (Build.VERSION.SDK_INT >= 17 && isDestroyed());
+    }
+
+    private void dismissOpenDialog() {
+        if (openDialog != null) {
+            try { openDialog.dismiss(); } catch (Exception ignored) { }
+            openDialog = null;
+        }
     }
 
     // ---- תפריט (מקש התפריט / המקש הימני / שלוש נקודות) - במקום שורת כפתורים שתופסת מקום במסך ----
 
     private void showMainMenu() {
         CharSequence[] items = {getString(R.string.btn_zmanim), getString(R.string.btn_settings), getString(R.string.btn_refresh)};
-        Dialogs.list(this, getString(R.string.menu_more), items, new Dialogs.OnChoose() {
+        dismissOpenDialog();
+        openDialog = Dialogs.list(this, getString(R.string.menu_more), items, new Dialogs.OnChoose() {
             @Override public void onChoose(int i) {
                 if (i == 0) startActivity(new Intent(MainActivity.this, ZmanimActivity.class));
                 else if (i == 1) startActivity(new Intent(MainActivity.this, SettingsActivity.class));
@@ -112,7 +192,7 @@ public class MainActivity extends BaseActivity {
         dayRow.removeAllViews();
         dayButtons.clear();
 
-        int todayDow = Calendar.getInstance().get(Calendar.DAY_OF_WEEK);
+        int todayDow = AppClock.now().get(Calendar.DAY_OF_WEEK);
 
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
@@ -145,6 +225,8 @@ public class MainActivity extends BaseActivity {
                 @Override
                 public void onClick(View v) {
                     selectedDayOfWeek = calendarDow;
+                    // בחירת יום אחר מהיום מפסיקה לעקוב; בחירת "היום" עצמו חוזרת לעקוב
+                    followToday = calendarDow == AppClock.now().get(Calendar.DAY_OF_WEEK);
                     refresh();
                 }
             });
@@ -189,7 +271,7 @@ public class MainActivity extends BaseActivity {
         int onPrimary = resolveAttrColor(R.attr.m3OnPrimary);
         int onTonal = resolveAttrColor(R.attr.m3OnSecondaryContainer);
         int primary = resolveAttrColor(R.attr.m3Primary);
-        int todayDow = Calendar.getInstance().get(Calendar.DAY_OF_WEEK);
+        int todayDow = AppClock.now().get(Calendar.DAY_OF_WEEK);
         for (int i = 0; i < dayButtons.size(); i++) {
             boolean selected = (i + 1) == selectedDayOfWeek;
             boolean isToday = (i + 1) == todayDow;
@@ -206,16 +288,27 @@ public class MainActivity extends BaseActivity {
         if (isRecreating()) return; // המסך נוצר מחדש - המופע החדש יטען את הרשימה
         handler.removeCallbacks(refreshRunnable);
         handler.post(refreshRunnable);
+        checkForUpdate();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         handler.removeCallbacks(refreshRunnable);
+        dismissOpenDialog();
+    }
+
+    @Override
+    protected void onDestroy() {
+        handler.removeCallbacks(refreshRunnable);
+        dismissOpenDialog();
+        super.onDestroy();
     }
 
     private void refresh() {
+        syncSelectedDayWithClock(); // חצות: "היום" לא קופא
         updateDaySelectionColors();
+        updateProfileTabs();
 
         String location = MinyanDataStore.loadLocation(this);
         if (location.length() > 0) {
@@ -234,24 +327,28 @@ public class MainActivity extends BaseActivity {
             return;
         }
 
+        Calendar now = AppClock.now();
         List<MinyanEntry> all;
         try {
-            all = MinyanDataStore.loadAll(this);
+            all = MinyanDataStore.loadAll(this, now);
         } catch (Exception e) {
             showEmpty(getString(R.string.label_load_error, e.getMessage()));
             return;
         }
 
-        Calendar now = Calendar.getInstance();
         boolean isToday = selectedDayOfWeek == now.get(Calendar.DAY_OF_WEEK);
         String dayType = MinyanDataStore.dayTypeForDayOfWeek(selectedDayOfWeek);
         int nowMinutes = MinyanDataStore.currentMinutesOfDay(now);
 
         List<MinyanEntry> dayEntries = MinyanDataStore.filterAndSortForToday(all, dayType);
+        sheetEntries = dayEntries; // לגיליון התחתון: כל מניני היום, בלי סינון תצוגה
+        updateChips();
         tvAllTitle.setVisibility(View.VISIBLE);
         tvEmpty.setVisibility(View.GONE);
 
         MinyanEntry highlighted = null;
+        final boolean hadDayEntries = !dayEntries.isEmpty(); // לפני כל סינון - היו מניינים ביום הזה?
+        boolean allPassed = false;
 
         if (isToday) {
             tvNextTitle.setVisibility(View.VISIBLE);
@@ -272,6 +369,7 @@ public class MainActivity extends BaseActivity {
                     : getString(R.string.no_last_minyan));
 
             dayEntries = filterVisibleForNow(dayEntries, nowMinutes);
+            allPassed = hadDayEntries && dayEntries.isEmpty();
         } else {
             tvNextTitle.setVisibility(View.GONE);
             tvNext.setVisibility(View.GONE);
@@ -282,11 +380,17 @@ public class MainActivity extends BaseActivity {
                     dayNames[selectedDayOfWeek - 1]));
         }
 
+        // סינון הצ'יפים חל על הרשימה בלבד ("המניין הקרוב" ו"האחרון" למעלה לא מושפעים)
+        boolean hadEntries = hadDayEntries;
+        dayEntries = applyChipFilter(dayEntries, isToday, now, nowMinutes);
+
         if (dayEntries.isEmpty()) {
             listMinyanim.setVisibility(View.GONE);
             tvEmpty.setVisibility(View.VISIBLE);
             // אין מניינים ליום הזה - שונה במפורש מ"לא נטען קובץ בכלל"
-            tvEmpty.setText(R.string.label_no_entries_for_day);
+            tvEmpty.setText(!hadEntries ? R.string.label_no_entries_for_day
+                    : allPassed ? R.string.main_no_more_today
+                    : R.string.main_filter_empty);
         } else {
             tvEmpty.setVisibility(View.GONE);
             listMinyanim.setVisibility(View.VISIBLE);
@@ -316,6 +420,7 @@ public class MainActivity extends BaseActivity {
         tvLastTitle.setVisibility(View.GONE);
         tvLast.setVisibility(View.GONE);
         tvAllTitle.setVisibility(View.GONE);
+        chipRow.setVisibility(View.GONE);
         tvEmpty.setText(message);
         listMinyanim.setVisibility(View.GONE);
         tvEmpty.setVisibility(View.VISIBLE);
@@ -350,6 +455,48 @@ public class MainActivity extends BaseActivity {
 
     /** ממלא ידנית את מיכל הרשימה (LinearLayout רגיל בתוך ה-ScrollView הראשי - לא ListView). */
     private void populateList(List<MinyanEntry> entries, int nowMinutes, MinyanEntry highlighted) {
+        // חתימת מבנה: אם התוכן (חוץ מטקסט "לפני X דקות") לא השתנה - מעדכנים רק את שורות הסטטוס
+        // במקום לבנות מחדש. בנייה מחדש בכל 30 שניות איבדה פוקוס וגרמה לגלילה "לקפוץ" באמצע הרשימה.
+        StringBuilder sb = new StringBuilder();
+        sb.append(nowMinutes >= 0).append('|').append(resolveAttrDrawable(R.attr.bgCard)).append('|')
+                .append(currentFilter).append('|')
+                .append(resolveAttrColor(R.attr.colorNext)).append('|')
+                .append(resolveAttrColor(R.attr.m3Primary)).append('|');
+        for (MinyanEntry e : entries) {
+            sb.append(e.shulName).append('~').append(e.nusach).append('~').append(e.prayerLabel(this))
+                    .append('~').append(e.timeLabel()).append('~').append(e == highlighted).append(';');
+        }
+        String signature = sb.toString();
+        if (signature.equals(listSignature) && listMinyanim.getChildCount() == entries.size()) {
+            if (nowMinutes >= 0) {
+                for (int i = 0; i < entries.size(); i++) {
+                    TextView st = (TextView) listMinyanim.getChildAt(i).findViewById(R.id.tvStatusLine);
+                    String s = statusLine(entries.get(i), nowMinutes);
+                    if (!s.contentEquals(st.getText())) st.setText(s);
+                    TextView badge = (TextView) listMinyanim.getChildAt(i).findViewById(R.id.tvBadge);
+                    String bt = badgeText(entries.get(i), nowMinutes);
+                    if (!bt.contentEquals(badge.getText())) badge.setText(bt);
+                }
+            }
+            return;
+        }
+        listSignature = signature;
+
+        // שמירת פוקוס וגלילה לפני הבנייה מחדש, ושחזורם אחריה
+        View focused = listMinyanim.getFocusedChild();
+        int focusedIndex = focused != null ? listMinyanim.indexOfChild(focused) : -1;
+        View scrollParent = (View) listMinyanim.getParent();
+        while (scrollParent != null && !(scrollParent instanceof android.widget.ScrollView)
+                && scrollParent.getParent() instanceof View) {
+            scrollParent = (View) scrollParent.getParent();
+        }
+        final android.widget.ScrollView sv = scrollParent instanceof android.widget.ScrollView
+                ? (android.widget.ScrollView) scrollParent : null;
+        final int savedScrollY = sv != null ? sv.getScrollY() : 0;
+        // חוסם מתן פוקוס אוטומטי לילד הראשון ב-removeAllViews/addView (גורם לקפיצת גלילה)
+        int oldFocusability = listMinyanim.getDescendantFocusability();
+        listMinyanim.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+
         listMinyanim.removeAllViews();
         LayoutInflater inflater = getLayoutInflater();
 
@@ -357,9 +504,14 @@ public class MainActivity extends BaseActivity {
         int mainTextColor = resolveAttrColor(R.attr.colorTextMain);
         int secondaryTextColor = resolveAttrColor(R.attr.colorTextSecondary);
         int nextColor = resolveAttrColor(R.attr.colorNext); // אדום - הדגשת המניין הקרוב
+        int primaryColor = resolveAttrColor(R.attr.m3Primary);
+        int onPrimaryColor = resolveAttrColor(R.attr.m3OnPrimary);
+        final float density = getResources().getDisplayMetrics().density;
 
-        for (MinyanEntry entry : entries) {
+        for (final MinyanEntry entry : entries) {
             View row = inflater.inflate(R.layout.list_item_minyan, listMinyanim, false);
+            View bar = row.findViewById(R.id.vBar);
+            TextView badge = (TextView) row.findViewById(R.id.tvBadge);
             TextView tvName = (TextView) row.findViewById(R.id.tvShulName);
             TextView tvPrayer = (TextView) row.findViewById(R.id.tvPrayerLine);
             TextView tvStatus = (TextView) row.findViewById(R.id.tvStatusLine);
@@ -391,6 +543,28 @@ public class MainActivity extends BaseActivity {
             tvPrayer.setTextColor(secondaryTextColor);
             tvStatus.setTextColor(isHighlighted ? nextColor : secondaryTextColor);
 
+            // פס אנכי: אדום לקרוב ביותר, primary חלש (שקוף חלקית) לשאר
+            GradientDrawable barBg = new GradientDrawable();
+            barBg.setCornerRadius(2 * density);
+            barBg.setColor(isHighlighted ? nextColor : (primaryColor & 0x00FFFFFF) | 0x66000000);
+            bar.setBackgroundDrawable(barBg);
+
+            // תג עגול עם הזמן שנותר; ביום אחר - אין תג
+            if (nowMinutes >= 0) {
+                GradientDrawable badgeBg = new GradientDrawable();
+                badgeBg.setCornerRadius(20 * density);
+                badgeBg.setColor(isHighlighted ? nextColor : (primaryColor & 0x00FFFFFF) | 0x26000000);
+                badge.setBackgroundDrawable(badgeBg);
+                badge.setTextColor(isHighlighted ? onPrimaryColor : primaryColor);
+                badge.setText(badgeText(entry, nowMinutes));
+                badge.setVisibility(View.VISIBLE);
+            } else {
+                badge.setVisibility(View.GONE);
+            }
+            row.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { showMinyanSheet(entry); }
+            });
+
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             lp.setMargins(0, 0, 0, 4);
@@ -398,5 +572,422 @@ public class MainActivity extends BaseActivity {
 
             listMinyanim.addView(row);
         }
+
+        listMinyanim.setDescendantFocusability(oldFocusability);
+        if (sv != null) {
+            // שחזור הגלילה אחרי שהפריסה החדשה הושלמה; ואז החזרת הפוקוס לאותה שורה (בלי לגלול)
+            final int idx = Math.min(focusedIndex, listMinyanim.getChildCount() - 1);
+            sv.post(new Runnable() {
+                @Override
+                public void run() {
+                    sv.scrollTo(0, savedScrollY);
+                    if (idx >= 0) {
+                        View target = listMinyanim.getChildAt(idx);
+                        if (target != null) target.requestFocus();
+                        sv.scrollTo(0, savedScrollY);
+                    }
+                }
+            });
+        }
     }
+
+    // ------------------------------------------------------------------ תג הזמן שנותר
+
+    /** "12 ד'" / "1:05 ש'" לעתידי; "לפני X" לשעבר; "עכשיו" בדיוק בזמן. */
+    private String badgeText(MinyanEntry entry, int nowMinutes) {
+        int diff = entry.minutesOfDay - nowMinutes;
+        if (diff == 0) return getString(R.string.main_badge_now);
+        int total = Math.abs(diff);
+        String span = total < 60
+                ? getString(R.string.main_badge_min, total)
+                : getString(R.string.main_badge_hm, total / 60, total % 60);
+        return diff > 0 ? span : getString(R.string.main_badge_ago, span);
+    }
+
+    // ------------------------------------------------------------------ כרטיסיות מיקום
+
+    private SharedPreferences viewPrefs() {
+        return getSharedPreferences(VIEW_PREFS, Context.MODE_PRIVATE);
+    }
+
+    /** בונה (פעם אחת) כרטיסייה לכל מיקום שמור; הטקסט והקו התחתון מתעדכנים ב-updateProfileTabs. */
+    private void buildProfileTabs() {
+        profileTabs.removeAllViews();
+        for (int i = 0; i < AreaPrefs.PROFILE_COUNT; i++) {
+            final int slot = i;
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            TextView t = new TextView(this);
+            t.setTextSize(15);
+            t.setGravity(Gravity.CENTER);
+            t.setSingleLine(true);
+            t.setEllipsize(TextUtils.TruncateAt.END);
+            t.setFocusable(true);
+            t.setClickable(true);
+            t.setBackgroundResource(R.drawable.list_selector_file); // חיווי פוקוס ל-DPAD
+            t.setPadding(Dialogs.dp(this, 8), Dialogs.dp(this, 10), Dialogs.dp(this, 8), Dialogs.dp(this, 10));
+            t.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    if (AreaPrefs.getActiveProfile(MainActivity.this) != slot) {
+                        AreaPrefs.activateProfileAndReschedule(MainActivity.this, slot);
+                    }
+                    refresh();
+                }
+            });
+            View line = new View(this);
+            col.addView(t, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            col.addView(line, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, Dialogs.dp(this, 3)));
+            profileTabs.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            tabTexts[i] = t;
+            tabLines[i] = line;
+        }
+    }
+
+    /** מציג את הכרטיסיות רק כששני המיקומים מוגדרים; הנבחרת עם קו תחתון בצבע primary. */
+    private void updateProfileTabs() {
+        boolean show = AreaPrefs.twoProfilesConfigured(this);
+        profileTabs.setVisibility(show ? View.VISIBLE : View.GONE);
+        if (!show) return;
+        int active = AreaPrefs.getActiveProfile(this);
+        int primary = resolveAttrColor(R.attr.m3Primary);
+        int secondary = resolveAttrColor(R.attr.colorTextSecondary);
+        for (int i = 0; i < AreaPrefs.PROFILE_COUNT; i++) {
+            boolean sel = i == active;
+            String label = AreaPrefs.getProfileLabel(this, i);
+            if (!label.contentEquals(tabTexts[i].getText())) tabTexts[i].setText(label);
+            tabTexts[i].setTextColor(sel ? primary : secondary);
+            tabTexts[i].setTypeface(null, sel ? Typeface.BOLD : Typeface.NORMAL);
+            tabLines[i].setBackgroundColor(sel ? primary : Color.TRANSPARENT);
+        }
+    }
+
+    // ------------------------------------------------------------------ צ'יפים לסינון הרשימה
+
+    private void buildChips() {
+        chipRow.removeAllViews();
+        for (int i = 0; i < FILTER_KEYS.length; i++) {
+            final String key = FILTER_KEYS[i];
+            TextView c = new TextView(this);
+            c.setText(chipLabel(key));
+            c.setTextSize(13);
+            c.setGravity(Gravity.CENTER);
+            c.setSingleLine(true);
+            c.setFocusable(true);
+            c.setClickable(true);
+            c.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    currentFilter = key;
+                    viewPrefs().edit().putString(KEY_DEFAULT_FILTER, key).apply();
+                    refresh();
+                }
+            });
+            chipRow.addView(c);
+            chips[i] = c;
+        }
+    }
+
+    private String chipLabel(String key) {
+        if (FILTER_NEAR.equals(key)) return getString(R.string.main_chip_near);
+        if (FILTER_ALL.equals(key)) return getString(R.string.main_chip_all);
+        if ("shacharit".equals(key)) return getString(R.string.prayer_shacharit);
+        if ("mincha".equals(key)) return getString(R.string.prayer_mincha);
+        return getString(R.string.prayer_arvit);
+    }
+
+    /** הנבחר = bgFilled, השאר = bgTonal. מחליף רקע רק כשהמצב השתנה (כדי לא לאפס פוקוס/ריפוד בכל רענון). */
+    private void updateChips() {
+        chipRow.setVisibility(View.VISIBLE);
+        int filled = resolveAttrDrawable(R.attr.bgFilled);
+        int tonal = resolveAttrDrawable(R.attr.bgTonal);
+        int onPrimary = resolveAttrColor(R.attr.m3OnPrimary);
+        int onTonal = resolveAttrColor(R.attr.m3OnSecondaryContainer);
+        for (int i = 0; i < chips.length; i++) {
+            boolean sel = FILTER_KEYS[i].equals(currentFilter);
+            int bg = sel ? filled : tonal;
+            TextView c = chips[i];
+            if (!Integer.valueOf(bg).equals(c.getTag())) {
+                c.setBackgroundResource(bg);
+                c.setPadding(Dialogs.dp(this, 12), Dialogs.dp(this, 6), Dialogs.dp(this, 12), Dialogs.dp(this, 6));
+                c.setTag(bg);
+            }
+            c.setTextColor(sel ? onPrimary : onTonal);
+            c.setTypeface(null, sel ? Typeface.BOLD : Typeface.NORMAL);
+        }
+    }
+
+    /**
+     * מסנן את הרשימה (בלבד) לפי הצ'יפ. "קרובה" = רק התפילה הרלוונטית לפי השעה, ביום הנוכחי בלבד:
+     * מחצות הלילה ועד חצות היום - שחרית; מחצות היום ועד השקיעה - מנחה; מהשקיעה עד חצות הלילה - ערבית.
+     * (חצות היום והשקיעה מ-SunTimes לפי המיקום הפעיל; בלי קואורדינטות: 12:00 ו-18:00.)
+     * ביום אחר "קרובה" = הכל.
+     */
+    private List<MinyanEntry> applyChipFilter(List<MinyanEntry> entries, boolean isToday,
+                                              Calendar now, int nowMinutes) {
+        String type = null;
+        if (FILTER_NEAR.equals(currentFilter)) {
+            if (isToday) type = nearPrayerType(now, nowMinutes);
+        } else if (!FILTER_ALL.equals(currentFilter)) {
+            type = currentFilter;
+        }
+        if (type == null) return entries;
+        List<MinyanEntry> out = new ArrayList<>();
+        for (MinyanEntry e : entries) {
+            if (type.equals(e.prayerType)) out.add(e);
+        }
+        return out;
+    }
+
+    private String nearPrayerType(Calendar now, int nowMinutes) {
+        int chatzot = 12 * 60;
+        int shkia = 18 * 60;
+        LocationPrefs.Coords c = LocationPrefs.getEffectiveCoords(this);
+        if (c != null) {
+            SunTimes.Zmanim z = SunTimes.computeZmanim(c.lat, c.lon, now);
+            if (z.valid) {
+                chatzot = z.chatzotHayom;
+                shkia = z.shkiatHachama;
+            }
+        }
+        if (nowMinutes < chatzot) return "shacharit";
+        if (nowMinutes < shkia) return "mincha";
+        return "arvit";
+    }
+
+    // ------------------------------------------------------------------ גיליון תחתון למניין
+
+    private String clockOf(int minutesOfDay) {
+        return String.format(Locale.US, "%02d:%02d", (minutesOfDay / 60) % 24, minutesOfDay % 60);
+    }
+
+    private String lookupAddress(String shulName) {
+        try {
+            for (MinyanDataStore.ShulInfo si : MinyanDataStore.listAllNational(this)) {
+                if (si.name.equals(shulName) && si.address != null && si.address.length() > 0) return si.address;
+            }
+        } catch (Exception ignored) { }
+        return "";
+    }
+
+    private void showMinyanSheet(final MinyanEntry clicked) {
+        Calendar now = AppClock.now();
+        final boolean today = selectedDayOfWeek == now.get(Calendar.DAY_OF_WEEK);
+        final int nowMin = MinyanDataStore.currentMinutesOfDay(now);
+        int main = resolveAttrColor(R.attr.colorTextMain);
+        int secondary = resolveAttrColor(R.attr.colorTextSecondary);
+        int primary = resolveAttrColor(R.attr.m3Primary);
+        int nextColor = resolveAttrColor(R.attr.colorNext);
+
+        if (isGone()) return;
+        dismissOpenDialog();
+        final Dialog d = new Dialog(this);
+        openDialog = d;
+        d.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        // פינות עליונות מעוגלות בלבד
+        float r = 20 * getResources().getDisplayMetrics().density;
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(resolveAttrColor(R.attr.colorBgCard));
+        bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int p = Dialogs.dp(this, 16);
+        box.setPadding(p, p, p, p);
+
+        TextView title = new TextView(this);
+        title.setText(clicked.shulName);
+        title.setTextColor(primary);
+        title.setTextSize(18);
+        title.setTypeface(null, Typeface.BOLD);
+        box.addView(title);
+
+        String address = lookupAddress(clicked.shulName);
+        if (address.length() > 0) {
+            TextView ta = new TextView(this);
+            ta.setText(address);
+            ta.setTextColor(secondary);
+            ta.setTextSize(14);
+            box.addView(ta);
+        }
+
+        TextView sub = new TextView(this);
+        sub.setText(R.string.main_sheet_minyanim_today);
+        sub.setTextColor(secondary);
+        sub.setTextSize(13);
+        sub.setTypeface(null, Typeface.BOLD);
+        sub.setPadding(0, Dialogs.dp(this, 12), 0, Dialogs.dp(this, 4));
+        box.addView(sub);
+
+        // כל מניני אותו בית כנסת באותו יום; הקרוב (אם היום) מודגש
+        MinyanEntry nextOfShul = null;
+        if (today) {
+            for (MinyanEntry e : sheetEntries) {
+                if (e.shulName.equals(clicked.shulName) && e.minutesOfDay >= nowMin) { nextOfShul = e; break; }
+            }
+        }
+        for (MinyanEntry e : sheetEntries) {
+            if (!e.shulName.equals(clicked.shulName)) continue;
+            String nusach = e.nusach.length() > 0 ? " | " + e.nusach : "";
+            TextView line = new TextView(this);
+            line.setText(e.timeLabel() + " | " + e.prayerLabel(this) + nusach);
+            line.setTextSize(15);
+            line.setPadding(0, Dialogs.dp(this, 3), 0, Dialogs.dp(this, 3));
+            boolean isNext = e == nextOfShul;
+            line.setTextColor(isNext ? nextColor : main);
+            line.setTypeface(null, isNext ? Typeface.BOLD : Typeface.NORMAL);
+            box.addView(line);
+        }
+
+        LinearLayout buttons = new LinearLayout(this);
+        buttons.setOrientation(LinearLayout.HORIZONTAL);
+        buttons.setPadding(0, Dialogs.dp(this, 14), 0, 0);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        blp.setMargins(Dialogs.dp(this, 4), 0, Dialogs.dp(this, 4), 0);
+        Button bRemind = null;
+        if (today) {
+            bRemind = Dialogs.button(this, getString(R.string.main_sheet_reminder), true);
+            bRemind.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { chooseReminder(clicked, d); }
+            });
+            buttons.addView(bRemind, blp);
+        }
+        Button bClose = Dialogs.button(this, getString(R.string.main_sheet_close), false);
+        bClose.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { d.dismiss(); }
+        });
+        buttons.addView(bClose, blp);
+        box.addView(buttons);
+
+        ScrollView sv = new ScrollView(this);
+        sv.setBackgroundDrawable(bg);
+        sv.addView(box);
+        d.setContentView(sv);
+
+        Window w = d.getWindow();
+        w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        w.setGravity(Gravity.BOTTOM);
+        w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        w.setWindowAnimations(R.style.MainSheetAnim); // החלקה מלמטה
+        d.show();
+        (bRemind != null ? bRemind : bClose).requestFocus(); // פוקוס ראשוני למקשי DPAD
+    }
+
+    private void chooseReminder(final MinyanEntry e, final Dialog sheet) {
+        Calendar now = AppClock.now();
+        if (e.minutesOfDay <= MinyanDataStore.currentMinutesOfDay(now)) {
+            Toast.makeText(this, R.string.main_reminder_passed, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final int[] options = {5, 10, 15, 20};
+        CharSequence[] items = new CharSequence[options.length];
+        for (int i = 0; i < options.length; i++) {
+            items[i] = getString(R.string.main_reminder_option, options[i]);
+        }
+        if (isGone()) return;
+        Dialogs.list(this, getString(R.string.main_reminder_choose, clockOf(e.minutesOfDay)), items,
+                new Dialogs.OnChoose() {
+                    @Override public void onChoose(int i) {
+                        if (scheduleReminder(e, options[i])) sheet.dismiss();
+                    }
+                });
+    }
+
+    /** תזכורת חד-פעמית "צא מהבית" X דקות לפני המניין. מחזיר true אם נקבעה. */
+    private boolean scheduleReminder(MinyanEntry e, int minutesBefore) {
+        // Android 13+: בלי הרשאת התראות התזכורת לא תוצג - מבקשים הרשאה ולא מציגים "נקבעה" מטעה
+        if (Build.VERSION.SDK_INT >= 33 /* TIRAMISU */
+                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},
+                    REQUEST_CODE_NOTIF_PERMISSION);
+            Toast.makeText(this, R.string.main_reminder_need_notif_perm, Toast.LENGTH_LONG).show();
+            return false;
+        }
+        Calendar target = AppClock.now();
+        target.set(Calendar.HOUR_OF_DAY, e.minutesOfDay / 60);
+        target.set(Calendar.MINUTE, e.minutesOfDay % 60);
+        target.set(Calendar.SECOND, 0);
+        target.set(Calendar.MILLISECOND, 0);
+        target.add(Calendar.MINUTE, -minutesBefore);
+        long appMillis = target.getTimeInMillis();
+        if (appMillis <= AppClock.nowMillis()) {
+            Toast.makeText(this, R.string.main_reminder_time_passed, Toast.LENGTH_SHORT).show();
+            return false;
+        }
+        // המרה לזמן אמיתי של המכשיר (במצב שעון ידני AppClock שונה משעון המערכת).
+        long realMillis = AppClock.toRealMillis(appMillis);
+        // מרחב גדול (0x10000..0x10000+0xFFFFF) - לא מתנגש עם 100-102 / 5000+id / 3000-3100
+        int requestCode = 0x10000 + ((e.shulName + "|" + e.prayerType + "|" + e.minutesOfDay).hashCode() & 0xFFFFF);
+        String text = getString(R.string.main_reminder_text, e.prayerLabel(this), e.shulName,
+                minutesBefore, clockOf(e.minutesOfDay));
+        AlarmScheduler.scheduleReminder(this, requestCode, realMillis, getString(R.string.main_reminder_title), text);
+        Toast.makeText(this, getString(R.string.main_reminder_set,
+                clockOf(target.get(Calendar.HOUR_OF_DAY) * 60 + target.get(Calendar.MINUTE))),
+                Toast.LENGTH_SHORT).show();
+        return true;
+    }
+
+    // ------------------------------------------------------------------ באנר עדכון
+
+    private void buildUpdateBannerButtons() {
+        findViewById(R.id.btnUpdateDownload).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                String url = viewPrefs().getString(KEY_UPDATE_URL, "");
+                if (url.length() == 0) url = DEFAULT_RELEASES_URL;
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+                } catch (Exception ex) {
+                    Toast.makeText(MainActivity.this, R.string.main_update_open_failed, Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+        findViewById(R.id.btnUpdateLater).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                // מסתיר עד שתצא גרסה חדשה יותר מהנוכחית שנמצאה
+                int n = UpdateChecker.lastNumber(viewPrefs().getString(KEY_UPDATE_VERSION, ""));
+                viewPrefs().edit().putInt(KEY_UPDATE_DISMISSED, n).apply();
+                updateBannerView();
+            }
+        });
+    }
+
+    /** בדיקה אוטומטית (פעם ב-24 שעות); תוצאה חיובית נשמרת כך שהבאנר נשאר עד סגירה. כשל רשת - שקט. */
+    private void checkForUpdate() {
+        updateBannerView();
+        UpdateChecker.checkAutomatically(this, new UpdateChecker.Callback() {
+            @Override public void onResult(boolean hasNew, String versionName, String releaseUrl) {
+                SharedPreferences.Editor ed = viewPrefs().edit();
+                if (hasNew) {
+                    ed.putString(KEY_UPDATE_VERSION, versionName).putString(KEY_UPDATE_URL, releaseUrl);
+                } else {
+                    ed.remove(KEY_UPDATE_VERSION).remove(KEY_UPDATE_URL);
+                }
+                ed.apply();
+                if (!isGone()) updateBannerView();
+            }
+        });
+    }
+
+    private void updateBannerView() {
+        String version = viewPrefs().getString(KEY_UPDATE_VERSION, "");
+        int latest = UpdateChecker.lastNumber(version);
+        boolean show = latest > installedBuildNumber()
+                && latest > viewPrefs().getInt(KEY_UPDATE_DISMISSED, -1);
+        if (show) tvUpdateText.setText(getString(R.string.main_update_available, version));
+        updateBanner.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    private int installedBuildNumber() {
+        try {
+            String vn = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            return UpdateChecker.lastNumber(vn);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /** חתימת המבנה של הרשימה שנבנתה לאחרונה - למניעת בנייה מחדש כשהתוכן לא השתנה. */
+    private String listSignature = "";
 }
