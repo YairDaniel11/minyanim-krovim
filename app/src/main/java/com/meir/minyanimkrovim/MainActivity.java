@@ -1081,6 +1081,16 @@ public class MainActivity extends BaseActivity {
         return type;
     }
 
+    /** מסיר מהערת המניין את שם בית הכנסת ("בית הכנסת "X"") - הוא כבר מופיע בכותרת הגיליון. ריק אם לא נשאר דבר. */
+    private static String cleanNote(String note, String shulName) {
+        if (note == null) return "";
+        String n = note;
+        n = n.replaceAll("(?:ב)?בית\\s+הכנסת\\s*[\"״'׳][^\"״'׳]*[\"״'׳]", " ");
+        if (shulName != null && shulName.length() > 0) n = n.replace(shulName, " ");
+        n = n.replaceAll("\\s+", " ").replaceAll("^[\\s,;:\\-–]+|[\\s,;:\\-–]+$", "");
+        return n;
+    }
+
     private void showMinyanSheet(final MinyanEntry clicked) {
         Calendar now = AppClock.now();
         final boolean today = selectedDayOfWeek == now.get(Calendar.DAY_OF_WEEK);
@@ -1144,21 +1154,37 @@ public class MainActivity extends BaseActivity {
             TextView line = new TextView(this);
             // שורה ראשונה: שעה מודגשת וגדולה + שם התפילה; שורה שנייה (אם יש): נוסח/הערה בצבע משני וקטן
             android.text.SpannableStringBuilder lsb = new android.text.SpannableStringBuilder();
-            String timeStr = e.timeLabel();
+            // שעה: מודגשת באדום. שם התפילה: מודגש בצבע רגיל, גדול ב-1. ההערה (בסוגריים) והנוסח: בשורה מתחת, לא מודגשים, קטנים ב-1
+            String timeStr = e.timeLabel().replaceAll("\\s*\\(.*\\)$", "");
             lsb.append(timeStr);
             lsb.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), 0, lsb.length(),
                     android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            lsb.setSpan(new android.text.style.RelativeSizeSpan(1.2f), 0, lsb.length(),
+            lsb.setSpan(new android.text.style.ForegroundColorSpan(nextColor), 0, lsb.length(),
                     android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            lsb.append("   ").append(e.prayerLabel(this));
+            lsb.append("   ");
+            int ps = lsb.length();
+            lsb.append(e.prayerLabel(this));
+            lsb.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), ps, lsb.length(),
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            lsb.setSpan(new android.text.style.ForegroundColorSpan(main), ps, lsb.length(),
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            lsb.setSpan(new android.text.style.RelativeSizeSpan(16f / 15f), ps, lsb.length(),
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             String tagText = SpecialTags.tagLabel(this, e);
             if (tagText != null) lsb.append("  [").append(tagText).append("]");
-            if (e.nusach.length() > 0) {
+            StringBuilder under = new StringBuilder();
+            String cleanNote = cleanNote(e.note, e.shulName);
+            if (cleanNote.length() > 0) under.append("(").append(cleanNote).append(")");
+            if (e.nusach.length() > 0) { if (under.length() > 0) under.append("  "); under.append(e.nusach); }
+            if (under.length() > 0) {
                 int ns = lsb.length() + 1;
-                lsb.append("\n").append(e.nusach);
+                lsb.append("
+").append(under);
+                lsb.setSpan(new android.text.style.StyleSpan(Typeface.NORMAL), ns, lsb.length(),
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 lsb.setSpan(new android.text.style.ForegroundColorSpan(secondary), ns, lsb.length(),
                         android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                lsb.setSpan(new android.text.style.RelativeSizeSpan(0.85f), ns, lsb.length(),
+                lsb.setSpan(new android.text.style.RelativeSizeSpan(14f / 15f), ns, lsb.length(),
                         android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             ChangeTracker.EntryChange ec = ChangeTracker.getChangeFor(this, e);
@@ -1176,9 +1202,7 @@ public class MainActivity extends BaseActivity {
             line.setText(lsb);
             line.setTextSize(15);
             line.setPadding(0, Dialogs.dp(this, 6), 0, Dialogs.dp(this, 6));
-            boolean isNext = e == nextOfShul;
-            line.setTextColor(isNext ? nextColor : main);
-            line.setTypeface(null, isNext ? Typeface.BOLD : Typeface.NORMAL);
+            line.setTextColor(main);
             box.addView(line);
             View rowDiv = new View(this);
             rowDiv.setBackgroundColor((secondary & 0x00FFFFFF) | 0x22000000);

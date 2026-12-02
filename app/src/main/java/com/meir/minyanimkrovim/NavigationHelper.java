@@ -591,12 +591,17 @@ public final class NavigationHelper {
                 // (בלי resolveActivity, שנכשל לעיתים בגלל חשיפת חבילות) ועוברים לבא בתור אם לא נפתח.
                 String q = "start_lat=" + coord(o.lat) + "&start_lon=" + coord(o.lon) + "&dest_lat=" + coord(lat)
                         + "&dest_lon=" + coord(lon) + "&profile=pedestrian&force=true";
-                String[] schemes = {"osmand.api://navigate?", "osmandmaps://navigate?"};
+                String[] schemes = {"osmandmaps://navigate?", "osmand.api://navigate?"};
                 for (String sc : schemes) {
                     Intent oi = new Intent(Intent.ACTION_VIEW, Uri.parse(sc + q));
                     oi.setPackage(pkg);
                     try {
                         a.startActivity(oi);
+                        // osmand.api פועל ברקע בלי להציג מסך - מביאים את OsmAnd לחזית
+                        if (sc.startsWith("osmand.api")) {
+                            Intent li = a.getPackageManager().getLaunchIntentForPackage(pkg);
+                            if (li != null) a.startActivity(li);
+                        }
                         return true;
                     } catch (RuntimeException ignored) { }
                 }

@@ -174,6 +174,7 @@ public class AddressGeocoder {
 
     /** רק ביוזמת המשתמש: שולח את הכתובת ל-OpenStreetMap. */
     public static void searchOnline(final Context context, final String query, final Callback cb) {
+        if (!NetPrefs.isOnline(context)) { cb.onError(context.getString(R.string.net_off_search)); return; }
         new Thread(new Runnable() {
             @Override public void run() {
                 List<Result> res = null;

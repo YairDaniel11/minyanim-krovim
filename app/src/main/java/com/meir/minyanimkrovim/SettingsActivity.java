@@ -65,6 +65,11 @@ public class SettingsActivity extends BaseActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
 
+        final CheckBox cbOnline = (CheckBox) findViewById(R.id.cbOnline);
+        cbOnline.setChecked(NetPrefs.isOnline(this));
+        cbOnline.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override public void onCheckedChanged(CompoundButton b, boolean on) { NetPrefs.setOnline(SettingsActivity.this, on); }
+        });
         btnLoadFile = (Button) findViewById(R.id.btnLoadFile);
         btnBattery = (Button) findViewById(R.id.btnBattery);
         rgTheme = (RadioGroup) findViewById(R.id.rgTheme);
@@ -219,6 +224,7 @@ public class SettingsActivity extends BaseActivity {
         findViewById(R.id.btnThemePalette).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { showPaletteDialog(); }
         });
+        rgTheme.setSaveEnabled(false); // שחזור מצב אחרי recreate היה מפעיל את המאזין ויוצר לולאה
         refreshThemeUi();
 
         rgTheme.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
@@ -228,6 +234,10 @@ public class SettingsActivity extends BaseActivity {
                 String newMode = checkedId == R.id.rbThemeLight ? ThemeUtil.MODE_LIGHT
                         : checkedId == R.id.rbThemeDark ? ThemeUtil.MODE_DARK
                         : ThemeUtil.MODE_SYSTEM;
+                // ערכה חד-מצבית (AMOLED/ספיה) או מצב שלא השתנה: מתעלמים (שחזור מצב המסך עלול להפעיל את המאזין
+                // ולגרום ללולאת recreate שנראית כריצוד)
+                if (!ThemeUtil.getPalette(SettingsActivity.this).supportsBoth()) return;
+                if (newMode.equals(ThemeUtil.getMode(SettingsActivity.this))) return;
                 ThemeUtil.setMode(SettingsActivity.this, newMode);
                 recreate();
             }

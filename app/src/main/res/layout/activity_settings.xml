@@ -374,6 +374,14 @@
         android:focusable="true"
         android:layout_marginBottom="18dp" />
 
+    <CheckBox
+        android:id="@+id/cbOnline"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/settings_net_online"
+        android:textColor="?attr/colorTextMain"
+        android:layout_marginBottom="12dp" />
+
     <Button
         android:id="@+id/btnBattery"
         style="?attr/buttonTonalStyle"

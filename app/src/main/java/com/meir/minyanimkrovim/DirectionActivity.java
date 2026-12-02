@@ -431,17 +431,22 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
         new Thread(new Runnable() {
             @Override public void run() {
                 WalkGraph g = null;
+                String why = null;
                 try {
                     for (WalkGraph c : WalkGraphStore.all(DirectionActivity.this)) {
                         if (c.contains(destLat, destLon) && c.contains(oLat, oLon)) { g = c; break; }
                     }
-                } catch (Throwable ignored) { }
+                } catch (Throwable t) {
+                    why = getString(R.string.walk_load_failed, t.getClass().getSimpleName());
+                }
+                if (g == null && why == null) why = getString(R.string.walk_outside_area);
                 final WalkGraph fg = g;
+                final String fwhy = why;
                 handler.post(new Runnable() {
                     @Override public void run() {
                         if (isFinishing()) return;
                         if (fg != null) { walkGraph = fg; loadOfflineSteps(fg, oLat, oLon); }
-                        else fetchOnlineSteps(null);
+                        else fetchOnlineSteps(fwhy);
                     }
                 });
             }
@@ -507,7 +512,7 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
                             text = sb.toString().trim();
                         }
                     }
-                } catch (Exception ex) {
+                } catch (Throwable ex) { // גם חוסר זיכרון/שגיאה - לא להישאר תקועים ב"טוען הוראות"
                     note = getString(R.string.walk_no_route);
                 }
                 final String ft = text, fn = note;
@@ -530,6 +535,13 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
 
     /** offlineNote (אם לא null) = הודעת כשל אופליין שתוצג לפני תוצאת הרשת / שגיאתה. */
     private void fetchOnlineSteps(final String offlineNote) {
+        if (!NetPrefs.isOnline(this)) {
+            stepsLoading = false;
+            tvSteps.setText((offlineNote == null ? "" : offlineNote + "
+
+") + getString(R.string.net_off_steps));
+            return;
+        }
         // שרת הולכי הרגל של FOSSGIS (השרת הדמו router.project-osrm.org מנתב רכב בלבד).
         // אין פרמטר language - OSRM לא תומך בו ומחזיר HTTP 400; ההוראות מתורגמות לעברית בצד האפליקציה.
         final String url = "https://routing.openstreetmap.de/routed-foot/route/v1/foot/"

@@ -38,6 +38,7 @@ public class DataDownloader {
     public static void download(final Context context, final Callback cb) {
         final Context app = context.getApplicationContext();
         final Handler main = new Handler(Looper.getMainLooper());
+        if (!NetPrefs.isOnline(app)) { cb.onError(app.getString(R.string.net_off_search)); return; }
         new Thread(new Runnable() {
             @Override
             public void run() {

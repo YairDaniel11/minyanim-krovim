@@ -65,7 +65,7 @@ public class UpdateChecker {
 
     /** בדיקה ידנית (ללא הגבלת זמן). כשל רשת = שקט, ה-callback לא נקרא. */
     public static void checkNow(Context context, final Callback cb) {
-        if (running) return;
+        if (running || !NetPrefs.isOnline(context)) return;
         running = true;
         final Context app = context.getApplicationContext();
         final Handler main = new Handler(Looper.getMainLooper());
