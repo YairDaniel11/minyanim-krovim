@@ -203,6 +203,12 @@
     <string name="widget_empty_no_area">לא נבחר אזור - לחצו לפתיחה</string>
     <string name="widget_empty_no_data">אין נתונים - לחצו לפתיחה</string>
     <string name="widget_no_more_minyan">אין עוד מניין היום</string>
+    <string name="widget_label_minyan">מניין קרוב</string>
+    <string name="widget_label_zman">זמן קרוב</string>
+    <string name="widget_desc_minyan">המניין הקרוב: בית כנסת, תפילה, שעה וספירה לאחור</string>
+    <string name="widget_desc_zman">הזמן הקרוב מזמני היום, למשל שקיעה, עם ספירה לאחור</string>
+    <string name="widget_zman_no_location">אין מיקום - לחצו לפתיחה</string>
+    <string name="widget_zman_none_left">אין עוד זמנים היום</string>
     <!-- מסך ראשי: צ'יפים, תג זמן, גיליון תחתון, תזכורת, באנר עדכון -->
     <string name="main_chip_near">⏱ קרובה</string>
     <string name="main_chip_all">הכל</string>

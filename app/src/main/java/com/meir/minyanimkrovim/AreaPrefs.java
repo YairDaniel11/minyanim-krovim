@@ -56,6 +56,7 @@ public class AreaPrefs {
 
     public static void setMode(Context c, String mode) {
         prefs(c).edit().putString(KEY_MODE, mode).apply();
+        MinyanDataStore.invalidateCache();
     }
 
     public static boolean hasArea(Context c) {
@@ -82,6 +83,7 @@ public class AreaPrefs {
                 .putLong(KEY_LAT, Double.doubleToLongBits(lat))
                 .putLong(KEY_LON, Double.doubleToLongBits(lon))
                 .apply();
+        MinyanDataStore.invalidateCache();
         // זמני היום (שקיעה/נץ) יחושבו לפי האזור שנבחר, ולא לפי נקודה ידנית ישנה
         LocationPrefs.clearManualCoords(c);
     }
@@ -92,6 +94,7 @@ public class AreaPrefs {
 
     public static void setRadiusKm(Context c, float km) {
         prefs(c).edit().putFloat(KEY_RADIUS, km).apply();
+        MinyanDataStore.invalidateCache();
     }
 
     /** מזהי בתי כנסת שהמשתמש ביקש להתעלם מהם (עותק - בטוח לשינוי). */
@@ -102,10 +105,12 @@ public class AreaPrefs {
 
     public static void setHidden(Context c, Set<String> ids) {
         prefs(c).edit().putStringSet(KEY_HIDDEN, new HashSet<String>(ids)).apply();
+        MinyanDataStore.invalidateCache();
     }
 
     public static void clearHidden(Context c) {
         prefs(c).edit().remove(KEY_HIDDEN).apply();
+        MinyanDataStore.invalidateCache();
     }
 
     // ---- שני מיקומים שמורים (בית / עבודה) ----
@@ -151,6 +156,7 @@ public class AreaPrefs {
                 .putLong(pk(slot, "lat"), Double.doubleToLongBits(lat))
                 .putLong(pk(slot, "lon"), Double.doubleToLongBits(lon))
                 .apply();
+        MinyanDataStore.invalidateCache();
         if (getActiveProfile(c) == slot) applyProfile(c, slot);
     }
 
@@ -169,6 +175,7 @@ public class AreaPrefs {
         // לא נשאר פרופיל: מנקים את האזור הרגיל כדי לא להישאר "תקועים" על מיקום שנמחק
         prefs(c).edit().remove(KEY_NAME).remove(KEY_LAT).remove(KEY_LON)
                 .putInt(KEY_ACTIVE_PROFILE, 0).apply();
+        MinyanDataStore.invalidateCache();
     }
 
     /**

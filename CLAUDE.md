@@ -11,7 +11,7 @@
   - `AppClock` - מקור הזמן היחיד (שעון מכשיר או ידני עם היסט). **להשתמש ב-`AppClock.now()/nowMillis()` ולא ב-`Calendar.getInstance()`/`System.currentTimeMillis()`**; לאזעקות `AppClock.toRealMillis()`.
   - `SunTimes`, `ZmanimActivity`, `ZmanimList`, `ZmanAlarmStore` - זמני היום והתראות להם.
   - `AlarmScheduler`, `AlarmReceiver`, `BootReceiver` (גם MY_PACKAGE_REPLACED/TIME_SET/TIMEZONE_CHANGED) - התראות, תזכורות חד-פעמיות ושרידות אתחול/עדכון.
-  - `MinyanWidgetProvider` - ווידג'ט (רענון כל ~5 דקות ב-AlarmManager פנימי).
+  - `BaseWidgetProvider` + `MinyanWidgetProvider` (משולב), `MinyanOnlyWidgetProvider`, `ZmanOnlyWidgetProvider` - ווידג'טים (רענון משותף כל ~5 דקות ב-AlarmManager פנימי). `MinyanDataStore` שומר cache בזיכרון (נפסל ב-`invalidateCache()` ובשינוי קובץ/אזור/רדיוס/הסתרה).
   - `UpdateChecker` - בדיקת גרסה חדשה מול GitHub Releases (פעם ב-24 שעות).
   - `ThemeUtil`, `BaseActivity`, `Dialogs`, `ChipFlowLayout` - ערכות נושא (טורקיז, נייבי, זהב, גרפיט, ספיה-בהיר בלבד, AMOLED-כהה בלבד; הוספת ערכה מתועדת בכותרת `ThemeUtil`), דיאלוגים, שורת צ'יפים עוטפת.
   - `FileBrowserActivity` - דפדפן קבצים פנימי למכשירים ישנים; `SettingsActivity`, `DataDownloader`, `ShulListActivity`.

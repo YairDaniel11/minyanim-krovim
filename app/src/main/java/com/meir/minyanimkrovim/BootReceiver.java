@@ -9,6 +9,10 @@ import android.content.Intent;
  * אתחול, עדכון האפליקציה (האזעקות נמחקות בעדכון), שינוי שעה/אזור זמן.
  */
 public class BootReceiver extends BroadcastReceiver {
+    /** AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED (API 31) - כמחרוזת כדי לא לדרוש API חדש בקומפילציה. */
+    static final String ACTION_EXACT_ALARM_PERM_CHANGED =
+            "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED";
+
     @Override
     public void onReceive(final Context context, Intent intent) {
         final String action = intent.getAction();
@@ -17,7 +21,9 @@ public class BootReceiver extends BroadcastReceiver {
                 || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action);
         final boolean timeChange = Intent.ACTION_TIME_CHANGED.equals(action)
                 || Intent.ACTION_TIMEZONE_CHANGED.equals(action);
-        if (!full && !timeChange) return;
+        // Android 12+: המשתמש אישר/ביטל "אזעקות מדויקות" - האזעקות שנקבעו כלא-מדויקות (או בוטלו) מתוזמנות מחדש
+        final boolean exactPermChange = ACTION_EXACT_ALARM_PERM_CHANGED.equals(action);
+        if (!full && !timeChange && !exactPermChange) return;
 
         final PendingResult pending = goAsync(); // חישוב זמנים עלול לקחת זמן - לא על ה-main thread
         final Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
@@ -28,7 +34,7 @@ public class BootReceiver extends BroadcastReceiver {
                     AppClock.init(app);
                     AlarmScheduler.rescheduleAllFromPrefs(app);
                     // הווידג'ט מטפל בעצמו ב-TIME_SET/TIMEZONE_CHANGED (בלי לולאה) - כאן רק אחרי אתחול/עדכון
-                    if (full) MinyanWidgetProvider.reschedule(app);
+                    if (full || exactPermChange) MinyanWidgetProvider.reschedule(app);
                 } catch (Exception ignored) {
                 } finally {
                     if (pending != null) pending.finish();

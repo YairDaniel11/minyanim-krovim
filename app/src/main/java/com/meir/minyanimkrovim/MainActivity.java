@@ -51,6 +51,8 @@ public class MainActivity extends BaseActivity {
     private int lastDateKey = -1;
     /** הדיאלוג/הגיליון הפתוח כעת - נסגר ב-onPause/onDestroy כדי לא לדלוף חלון. */
     private Dialog openDialog;
+    /** דיאלוג בחירת תזכורת - נפתח מעל גיליון המניין (openDialog), לכן שדה נפרד כדי לא לאבד את הגיליון. */
+    private Dialog reminderDialog;
 
     // ---- העדפות תצוגה, כרטיסיות מיקום, צ'יפים, באנר עדכון ----
     private static final String VIEW_PREFS = "view_prefs";
@@ -138,6 +140,10 @@ public class MainActivity extends BaseActivity {
     }
 
     private void dismissOpenDialog() {
+        if (reminderDialog != null) {
+            try { reminderDialog.dismiss(); } catch (Exception ignored) { }
+            reminderDialog = null;
+        }
         if (openDialog != null) {
             try { openDialog.dismiss(); } catch (Exception ignored) { }
             openDialog = null;
@@ -463,7 +469,7 @@ public class MainActivity extends BaseActivity {
                 .append(resolveAttrColor(R.attr.colorNext)).append('|')
                 .append(resolveAttrColor(R.attr.m3Primary)).append('|');
         for (MinyanEntry e : entries) {
-            sb.append(e.shulName).append('~').append(e.nusach).append('~').append(e.prayerLabel(this))
+            sb.append(e.shulId).append('#').append(e.shulName).append('~').append(e.nusach).append('~').append(e.prayerLabel(this))
                     .append('~').append(e.timeLabel()).append('~').append(e == highlighted).append(';');
         }
         String signature = sb.toString();
@@ -761,10 +767,13 @@ public class MainActivity extends BaseActivity {
         return String.format(Locale.US, "%02d:%02d", (minutesOfDay / 60) % 24, minutesOfDay % 60);
     }
 
-    private String lookupAddress(String shulName) {
+    /** כתובת בית הכנסת: לפי id כשיש (מדויק גם כששני בתי כנסת חולקים שם), אחרת לפי שם. */
+    private String lookupAddress(MinyanEntry entry) {
         try {
+            boolean byId = entry.shulId.length() > 0;
             for (MinyanDataStore.ShulInfo si : MinyanDataStore.listAllNational(this)) {
-                if (si.name.equals(shulName) && si.address != null && si.address.length() > 0) return si.address;
+                boolean match = byId ? si.id.equals(entry.shulId) : si.name.equals(entry.shulName);
+                if (match && si.address != null && si.address.length() > 0) return si.address;
             }
         } catch (Exception ignored) { }
         return "";
@@ -803,7 +812,7 @@ public class MainActivity extends BaseActivity {
         title.setTypeface(null, Typeface.BOLD);
         box.addView(title);
 
-        String address = lookupAddress(clicked.shulName);
+        String address = lookupAddress(clicked);
         if (address.length() > 0) {
             TextView ta = new TextView(this);
             ta.setText(address);
@@ -824,11 +833,11 @@ public class MainActivity extends BaseActivity {
         MinyanEntry nextOfShul = null;
         if (today) {
             for (MinyanEntry e : sheetEntries) {
-                if (e.shulName.equals(clicked.shulName) && e.minutesOfDay >= nowMin) { nextOfShul = e; break; }
+                if (e.sameShul(clicked) && e.minutesOfDay >= nowMin) { nextOfShul = e; break; }
             }
         }
         for (MinyanEntry e : sheetEntries) {
-            if (!e.shulName.equals(clicked.shulName)) continue;
+            if (!e.sameShul(clicked)) continue;
             String nusach = e.nusach.length() > 0 ? " | " + e.nusach : "";
             TextView line = new TextView(this);
             line.setText(e.timeLabel() + " | " + e.prayerLabel(this) + nusach);
@@ -886,7 +895,10 @@ public class MainActivity extends BaseActivity {
             items[i] = getString(R.string.main_reminder_option, options[i]);
         }
         if (isGone()) return;
-        Dialogs.list(this, getString(R.string.main_reminder_choose, clockOf(e.minutesOfDay)), items,
+        if (reminderDialog != null) {
+            try { reminderDialog.dismiss(); } catch (Exception ignored) { }
+        }
+        reminderDialog = Dialogs.list(this, getString(R.string.main_reminder_choose, clockOf(e.minutesOfDay)), items,
                 new Dialogs.OnChoose() {
                     @Override public void onChoose(int i) {
                         if (scheduleReminder(e, options[i])) sheet.dismiss();

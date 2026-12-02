@@ -9,14 +9,30 @@ public class MinyanEntry {
     public final int minutesOfDay;   // 0-1439
     public final String note;        // תיאור הלכתי נלווה (למשל "נץ החמה") - עשוי להיות null
 
+    /** מזהה בית הכנסת (id מהנתונים הארציים); "" בקובץ אישי בלי id - אז מזהים לפי שם. */
+    public final String shulId;
+
     public MinyanEntry(String shulName, String nusach, String prayerType,
                         String dayType, int minutesOfDay, String note) {
+        this("", shulName, nusach, prayerType, dayType, minutesOfDay, note);
+    }
+
+    public MinyanEntry(String shulId, String shulName, String nusach, String prayerType,
+                        String dayType, int minutesOfDay, String note) {
+        this.shulId = shulId == null ? "" : shulId;
         this.shulName = shulName;
         this.nusach = nusach;
         this.prayerType = prayerType;
         this.dayType = dayType;
         this.minutesOfDay = minutesOfDay;
         this.note = note;
+    }
+
+    /** אותו בית כנסת: לפי shulId כששניהם לא ריקים, אחרת (קובץ אישי בלי id) לפי שם. */
+    public boolean sameShul(MinyanEntry o) {
+        if (o == null) return false;
+        if (shulId.length() > 0 && o.shulId.length() > 0) return shulId.equals(o.shulId);
+        return shulName != null && shulName.equals(o.shulName);
     }
 
     public String prayerLabel(android.content.Context ctx) {

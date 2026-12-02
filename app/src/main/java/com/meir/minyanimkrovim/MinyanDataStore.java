@@ -60,8 +60,31 @@ public class MinyanDataStore {
     /** גרסה ארצית שמוטמעת באפליקציה בזמן הבנייה. */
     static final String NATIONAL_ASSET = "minyanim-israel.json";
 
+    // ---- cache בזיכרון (סטטי, מוגן ב-synchronized על המחלקה - נקרא גם מ-receivers/ווידג'ט ברקע) ----
+    // 1) עץ ה-JSON הארצי המפוענח (~1MB): מפתח = "dl:lastModified:length" של הקובץ שהורד, או "asset"
+    //    (נקבע לפי "generated" של ההורדה מול המוטמע). נפסל כשהקובץ המורד משתנה (saveDownloadedNational /
+    //    importNationalFromUri) או כשגרסת ה-asset/ההורדה שנבחרת משתנה.
+    // 2) עץ הקובץ האישי: מפתח = lastModified+length של minyanim_data.json. נפסל ב-importFromUri.
+    // 3) תוצאת loadAll (רשימת הרשומות): מפתח = מצב נתונים (AreaPrefs mode) + מפתחות 1/2 + מרכז האזור
+    //    + רדיוס + קבוצת ה-hidden (ממוינת) + תאריך הייחוס (זמני שקיעה/נץ של קובץ אישי תלויים בו).
+    //    נפסל אוטומטית בכל שינוי באחד מאלה, ובנוסף בפסילה מפורשת (invalidateCache) מכל setter ב-AreaPrefs.
+    // נמסר עותק של הרשימה בכל קריאה, כך שמי שממיין/משנה אותה לא פוגע ב-cache (הרשומות עצמן final).
     private static JSONObject cachedNational;
     private static String cachedNationalKey;
+    private static JSONObject cachedPersonal;
+    private static String cachedPersonalKey;
+    private static List<MinyanEntry> cachedResult;
+    private static String cachedResultKey;
+
+    /** פוסל את כל ה-cache (נקרא אחרי כתיבת קובץ נתונים או שינוי הגדרות אזור/מצב). */
+    public static synchronized void invalidateCache() {
+        cachedNational = null;
+        cachedNationalKey = null;
+        cachedPersonal = null;
+        cachedPersonalKey = null;
+        cachedResult = null;
+        cachedResultKey = null;
+    }
 
     // "שקיעה"/"שקיעה-20"/"shkia+10" וכו' - קבוצה 1: שם הטוקן, קבוצה 2: +/- מספר (אופציונלי)
     private static final Pattern SUN_TOKEN = Pattern.compile(
@@ -97,6 +120,7 @@ public class MinyanDataStore {
         }
         // טעינת קובץ אישי = המשתמש רוצה להשתמש בו (אפשר לחזור לנתונים הארציים בהגדרות)
         AreaPrefs.setMode(context, AreaPrefs.MODE_FILE);
+        invalidateCache();
     }
 
     /** האם נטען אי-פעם קובץ אישי (minyanim_data.json). */
@@ -122,8 +146,18 @@ public class MinyanDataStore {
         return sb.toString();
     }
 
-    private static JSONObject readPersonalRoot(Context context) throws IOException, JSONException {
-        return new JSONObject(readAll(context.openFileInput(FILE_NAME)));
+    private static String personalKey(Context context) {
+        File f = context.getFileStreamPath(FILE_NAME);
+        return "p:" + f.lastModified() + ":" + f.length();
+    }
+
+    private static synchronized JSONObject readPersonalRoot(Context context) throws IOException, JSONException {
+        String key = personalKey(context);
+        if (cachedPersonal != null && key.equals(cachedPersonalKey)) return cachedPersonal;
+        JSONObject root = new JSONObject(readAll(context.openFileInput(FILE_NAME)));
+        cachedPersonal = root;
+        cachedPersonalKey = key;
+        return root;
     }
 
     // ------------------------------------------------------------------ נתונים ארציים
@@ -172,11 +206,18 @@ public class MinyanDataStore {
         return d.compareTo(a) > 0 ? d : a;
     }
 
-    private static synchronized JSONObject readNationalRoot(Context context) throws IOException, JSONException {
+    /** מפתח ה-cache של הנתונים הארציים: "dl:lastModified:length" אם ההורדה חדשה מהמוטמע, אחרת "asset". */
+    private static String nationalKey(Context context) {
         String dl = downloadedGenerated(context);
         boolean useDownloaded = dl.length() > 0 && dl.compareTo(embeddedGenerated(context)) > 0;
         File f = context.getFileStreamPath(NATIONAL_FILE);
-        String key = useDownloaded ? "dl:" + f.lastModified() + ":" + f.length() : "asset";
+        return useDownloaded ? "dl:" + f.lastModified() + ":" + f.length() : "asset";
+    }
+
+    private static synchronized JSONObject readNationalRoot(Context context) throws IOException, JSONException {
+        String key = nationalKey(context);
+        boolean useDownloaded = !"asset".equals(key);
+        File f = context.getFileStreamPath(NATIONAL_FILE);
         if (cachedNational != null && key.equals(cachedNationalKey)) return cachedNational;
         InputStream in = useDownloaded ? new java.io.FileInputStream(f) : context.getAssets().open(NATIONAL_ASSET);
         JSONObject root = new JSONObject(readAll(in));
@@ -205,6 +246,7 @@ public class MinyanDataStore {
         } finally {
             out.close();
         }
+        invalidateCache();
         return true;
     }
 
@@ -329,22 +371,38 @@ public class MinyanDataStore {
      * גרסה שמקבלת תאריך ייחוס לחישוב שקיעה/נץ. לפי מקור הנתונים שנבחר: הנתונים הארציים (רק בתי
      * הכנסת שבאזור ולא ברשימת ההתעלמות), הקובץ האישי, או שניהם יחד.
      */
-    public static List<MinyanEntry> loadAll(Context context, Calendar referenceDate) throws IOException, JSONException {
-        List<MinyanEntry> result = new ArrayList<>();
+    public static synchronized List<MinyanEntry> loadAll(Context context, Calendar referenceDate) throws IOException, JSONException {
+        boolean useFile = AreaPrefs.usesFile(context) && hasPersonalFile(context);
+        double[] center = AreaPrefs.getAreaCenter(context);
+        boolean useNational = AreaPrefs.usesNational(context) && center != null;
+        float radius = AreaPrefs.getRadiusKm(context);
+        Set<String> hidden = AreaPrefs.getHidden(context);
 
-        if (AreaPrefs.usesFile(context) && hasPersonalFile(context)) {
+        StringBuilder kb = new StringBuilder();
+        kb.append(useFile ? personalKey(context) + ":" + referenceDate.get(Calendar.YEAR) + "/"
+                + referenceDate.get(Calendar.DAY_OF_YEAR) : "-").append('|');
+        if (useNational) {
+            kb.append(nationalKey(context)).append(':').append(center[0]).append(',').append(center[1])
+                    .append(':').append(radius).append(':').append(new java.util.TreeSet<String>(hidden));
+        } else {
+            kb.append('-');
+        }
+        String key = kb.toString();
+        if (cachedResult != null && key.equals(cachedResultKey)) return new ArrayList<>(cachedResult);
+
+        List<MinyanEntry> result = new ArrayList<>();
+        if (useFile) {
             JSONObject root = readPersonalRoot(context);
             // בקובץ אישי זמנים יחסיים (שקיעה/נץ) מחושבים לפי coordinates שבו
             appendShuls(result, root, computeSunTimes(root, referenceDate), null, 0, null);
         }
-
-        double[] center = AreaPrefs.getAreaCenter(context);
-        if (AreaPrefs.usesNational(context) && center != null) {
+        if (useNational) {
             // בנתונים הארציים כל השעות קבועות - שקיעה/נץ לא נחוצים
-            appendShuls(result, readNationalRoot(context), null, center,
-                    AreaPrefs.getRadiusKm(context), AreaPrefs.getHidden(context));
+            appendShuls(result, readNationalRoot(context), null, center, radius, hidden);
         }
-        return result;
+        cachedResult = result;
+        cachedResultKey = key;
+        return new ArrayList<>(result);
     }
 
     /** מוסיף את בתי הכנסת מ-root. center != null = סינון לפי רדיוס והתעלמות (נתונים ארציים). */
@@ -355,14 +413,15 @@ public class MinyanDataStore {
         for (int i = 0; i < shuls.length(); i++) {
             JSONObject shul = shuls.getJSONObject(i);
             if (center != null && !isShulVisible(shul, center, radiusKm, hidden)) continue;
+            String id = shul.optString("id", "");
             String name = shul.optString("name", "");
             String nusach = shul.isNull("nusach") ? "" : shul.optString("nusach", "");
             JSONObject prayers = shul.optJSONObject("prayers");
             if (prayers == null) continue;
 
-            addDayType(out, prayers.optJSONObject("weekday"), name, nusach, "weekday", sun);
-            addDayType(out, prayers.optJSONObject("friday"), name, nusach, "friday", sun);
-            addDayType(out, prayers.optJSONObject("shabbat"), name, nusach, "shabbat", sun);
+            addDayType(out, prayers.optJSONObject("weekday"), id, name, nusach, "weekday", sun);
+            addDayType(out, prayers.optJSONObject("friday"), id, name, nusach, "friday", sun);
+            addDayType(out, prayers.optJSONObject("shabbat"), id, name, nusach, "shabbat", sun);
         }
     }
 
@@ -412,15 +471,15 @@ public class MinyanDataStore {
         return SunTimes.compute(lat, lon, referenceDate);
     }
 
-    private static void addDayType(List<MinyanEntry> out, JSONObject dayObj, String name,
+    private static void addDayType(List<MinyanEntry> out, JSONObject dayObj, String id, String name,
                                     String nusach, String dayType, SunTimes.Result sun) {
         if (dayObj == null) return;
-        addPrayerIfPresent(out, dayObj, name, nusach, dayType, "shacharit", sun);
-        addPrayerIfPresent(out, dayObj, name, nusach, dayType, "mincha", sun);
-        addPrayerIfPresent(out, dayObj, name, nusach, dayType, "arvit", sun);
+        addPrayerIfPresent(out, dayObj, id, name, nusach, dayType, "shacharit", sun);
+        addPrayerIfPresent(out, dayObj, id, name, nusach, dayType, "mincha", sun);
+        addPrayerIfPresent(out, dayObj, id, name, nusach, dayType, "arvit", sun);
     }
 
-    private static void addPrayerIfPresent(List<MinyanEntry> out, JSONObject dayObj, String name,
+    private static void addPrayerIfPresent(List<MinyanEntry> out, JSONObject dayObj, String id, String name,
                                             String nusach, String dayType, String prayerKey,
                                             SunTimes.Result sun) {
         if (!dayObj.has(prayerKey) || dayObj.isNull(prayerKey)) return;
@@ -435,7 +494,7 @@ public class MinyanDataStore {
                     // {"t":"HH:mm","n":"הערה"} - שעה עם הערה משלה
                     TimeResolution r = resolveTime(obj.optString("t", "").trim(), sun);
                     if (r.minutes >= 0) {
-                        out.add(new MinyanEntry(name, nusach, prayerKey, dayType, r.minutes,
+                        out.add(new MinyanEntry(id, name, nusach, prayerKey, dayType, r.minutes,
                                 firstNonEmpty(obj.optString("n", ""), r.autoNote)));
                     }
                     continue;
@@ -448,19 +507,19 @@ public class MinyanDataStore {
                 TimeResolution r0 = resolveTime(items.get(0), sun);
                 TimeResolution r1 = resolveTime(items.get(1), sun);
                 if (r0.minutes >= 0 && r1.minutes < 0) {
-                    out.add(new MinyanEntry(name, nusach, prayerKey, dayType, r0.minutes,
+                    out.add(new MinyanEntry(id, name, nusach, prayerKey, dayType, r0.minutes,
                             firstNonEmpty(items.get(1), r0.autoNote)));
                     return;
                 }
                 if (r1.minutes >= 0 && r0.minutes < 0) {
-                    out.add(new MinyanEntry(name, nusach, prayerKey, dayType, r1.minutes,
+                    out.add(new MinyanEntry(id, name, nusach, prayerKey, dayType, r1.minutes,
                             firstNonEmpty(items.get(0), r1.autoNote)));
                     return;
                 }
             }
             for (String s : items) {
                 TimeResolution r = resolveTime(s, sun);
-                if (r.minutes >= 0) out.add(new MinyanEntry(name, nusach, prayerKey, dayType, r.minutes, r.autoNote));
+                if (r.minutes >= 0) out.add(new MinyanEntry(id, name, nusach, prayerKey, dayType, r.minutes, r.autoNote));
             }
             return;
         }
@@ -468,7 +527,7 @@ public class MinyanDataStore {
         String value = dayObj.optString(prayerKey, "").trim();
         if (value.length() == 0) return;
         TimeResolution r = resolveTime(value, sun);
-        if (r.minutes >= 0) out.add(new MinyanEntry(name, nusach, prayerKey, dayType, r.minutes, r.autoNote));
+        if (r.minutes >= 0) out.add(new MinyanEntry(id, name, nusach, prayerKey, dayType, r.minutes, r.autoNote));
     }
 
     private static String firstNonEmpty(String preferred, String fallback) {

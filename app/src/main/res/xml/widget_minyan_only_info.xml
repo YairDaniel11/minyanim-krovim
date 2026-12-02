@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="40dp"
+    android:updatePeriodMillis="0"
+    android:description="@string/widget_desc_minyan"
+    android:initialLayout="@layout/widget_minyan_only"
+    android:previewLayout="@layout/widget_minyan_only"
+    android:resizeMode="horizontal"
+    android:widgetCategory="home_screen" />
