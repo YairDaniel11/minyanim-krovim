@@ -376,7 +376,7 @@ public class SettingsActivity extends BaseActivity {
             int swatchRes = dark ? (all[i].swatchDark != 0 ? all[i].swatchDark : all[i].swatchLight)
                     : (all[i].swatchLight != 0 ? all[i].swatchLight : all[i].swatchDark);
             int color = getResources().getColor(swatchRes); // getColor(int) - בטוח ל-API 19
-            String text = "\u25CF  " + getString(all[i].labelRes) + (all[i].id.equals(currentId) ? "  \u2713" : "");
+            String text = "\u25CF  " + getString(all[i].labelRes) + (all[i].id.equals(currentId) ? "  (נבחר)" : "");
             SpannableString ss = new SpannableString(text);
             ss.setSpan(new ForegroundColorSpan(color), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             labels[i] = ss;

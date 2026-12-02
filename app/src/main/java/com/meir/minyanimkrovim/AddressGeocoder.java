@@ -29,11 +29,13 @@ import javax.net.ssl.SSLSocket;
 import javax.net.ssl.SSLSocketFactory;
 
 /**
- * הפיכת כתובת מוקלדת ("חזון איש 47, בני ברק") לנקודה על המפה, בלי שירות חיצוני:
- * משתמשים בכתובות בתי הכנסת שכבר בנתונים הארציים. לכתובת עם מספר בית - אינטרפולציה
- * לינארית בין בתי הכנסת הקרובים באותו רחוב ומאותו צד (זוגי/אי-זוגי); בלי מספר - מרכז הרחוב.
- * הכתובות בנתונים הן טקסט חופשי בצורה "רחוב מספר עיר" (בלי פסיק בין המספר לעיר).
- * חיפוש באינטרנט (Nominatim) קיים רק כפעולה נפרדת שהמשתמש יזם.
+ * הפיכת כתובת מוקלדת ("חזון איש 47, בני ברק") לנקודה על המפה, בלי שירות חיצוני.
+ * סדר החיפוש האופליין:
+ * (א) {@link AddressDb} - מאגר הרחובות ומספרי הבית של כל הארץ (assets/addrdb, מקור OpenStreetMap);
+ *     תומך גם בשאילתה בלי עיר (רשימת יישובים לבחירה) וברחובות דומים (לא ממוזגים);
+ * (ב) אם לא נמצא - {@link AddressMatcher}: כתובות בתי הכנסת שכבר בנתונים הארציים (אינטרפולציה בין
+ *     בתי כנסת באותו רחוב ומאותו צד; בלי מספר - מרכז הרחוב). הכתובות בנתונים הן טקסט חופשי "רחוב מספר עיר";
+ * (ג) אם לא נמצא - הצעה לחפש באינטרנט (Nominatim), רק כפעולה נפרדת שהמשתמש יזם.
  * כל החיפושים רצים בחוט רקע; ה-callback חוזר ב-thread הראשי.
  */
 public class AddressGeocoder {
@@ -43,8 +45,14 @@ public class AddressGeocoder {
         public final double lat, lon;
         public final String label;
         public final String accuracy;
+        /** true אם זה רק מרכז הרחוב (לא מספר הבית). */
+        final boolean streetCenter;
         Result(double lat, double lon, String label, String accuracy) {
+            this(lat, lon, label, accuracy, false);
+        }
+        Result(double lat, double lon, String label, String accuracy, boolean streetCenter) {
             this.lat = lat; this.lon = lon; this.label = label; this.accuracy = accuracy;
+            this.streetCenter = streetCenter;
         }
     }
 
@@ -72,10 +80,18 @@ public class AddressGeocoder {
             @Override public void run() {
                 List<Result> res = null;
                 String err = null;
+                List<Result> db = searchDb(app, query);
                 try {
-                    res = AddressMatcher.offlineSearch(MinyanDataStore.listAllNational(app), query);
+                    // כשהמאגר מצא רק מרכז רחוב למרות שביקשו מספר בית - כתובת בית כנסת מדויקת עדיפה, אם יש
+                    if (db.isEmpty() || (hasDigit(query) && allCenter(db))) {
+                        res = AddressMatcher.offlineSearch(MinyanDataStore.listAllNational(app), query);
+                    }
                 } catch (Exception e) {
                     err = String.valueOf(e.getMessage());
+                }
+                if (res == null || res.isEmpty()) {
+                    res = db;
+                    err = null;
                 }
                 final List<Result> fr = res;
                 final String fe = err;
@@ -88,6 +104,46 @@ public class AddressGeocoder {
                 });
             }
         }, "geo-offline").start();
+    }
+
+    // ------------------------------------------------------------------ מאגר הרחובות (assets/addrdb)
+
+    private static AddressDb dbInstance;
+
+    private static synchronized AddressDb db(final Context app) {
+        if (dbInstance == null) {
+            dbInstance = new AddressDb(new AddressDb.Source() {
+                @Override public InputStream open(String name) throws IOException {
+                    return app.getAssets().open("addrdb/" + name);
+                }
+            });
+        }
+        return dbInstance;
+    }
+
+    /** חיפוש במאגר; כל כשל (קובץ חסר, חוסר זיכרון) = רשימה ריקה, והחיפוש ממשיך למקור הבא. */
+    private static List<Result> searchDb(Context app, String query) {
+        List<Result> out = new ArrayList<>();
+        try {
+            for (AddressDb.Hit h : db(app).search(query)) {
+                out.add(new Result(h.lat, h.lon, h.label, h.accuracy, "center".equals(h.how)));
+            }
+        } catch (Exception ignored) {
+            out.clear();
+        } catch (OutOfMemoryError e) {
+            out.clear();
+        }
+        return out;
+    }
+
+    private static boolean hasDigit(String s) {
+        for (int i = 0; i < s.length(); i++) if (Character.isDigit(s.charAt(i))) return true;
+        return false;
+    }
+
+    private static boolean allCenter(List<Result> l) {
+        for (Result r : l) if (!r.streetCenter) return false;
+        return true;
     }
 
     /** כתובת מילולית של בית הכנסת הקרוב ביותר (עד 400 מ') - לתיאור מיקום GPS. null אם אין. */

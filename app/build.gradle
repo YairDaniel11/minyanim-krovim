@@ -41,6 +41,11 @@ android {
         }
     }
 
+    // מאגר הכתובות (assets/addrdb/*.gz) כבר דחוס - לא דוחסים שוב בתוך ה-APK
+    androidResources {
+        noCompress 'gz'
+    }
+
     lint {
         abortOnError false
         checkReleaseBuilds false

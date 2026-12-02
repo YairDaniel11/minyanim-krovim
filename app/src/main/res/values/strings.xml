@@ -210,7 +210,7 @@
     <string name="widget_zman_no_location">אין מיקום - לחצו לפתיחה</string>
     <string name="widget_zman_none_left">אין עוד זמנים היום</string>
     <!-- מסך ראשי: צ'יפים, תג זמן, גיליון תחתון, תזכורת, באנר עדכון -->
-    <string name="main_chip_near">⏱ קרובה</string>
+    <string name="main_chip_near">קרובה</string>
     <string name="main_chip_all">הכל</string>
     <string name="main_filter_empty">אין מניינים בסינון הזה</string>
     <string name="main_badge_min">%1$d ד\'</string>
@@ -218,7 +218,7 @@
     <string name="main_badge_ago">לפני %1$s</string>
     <string name="main_badge_now">עכשיו</string>
     <string name="main_sheet_minyanim_today">מניינים היום</string>
-    <string name="main_sheet_reminder">⏰ תזכורת</string>
+    <string name="main_sheet_reminder">תזכורת</string>
     <string name="main_sheet_close">סגור</string>
     <string name="main_reminder_choose">צא מהבית - תזכורת למניין ב-%1$s</string>
     <string name="main_reminder_option">%1$d דקות לפני</string>
@@ -227,7 +227,7 @@
     <string name="main_reminder_time_passed">זמן התזכורת כבר עבר</string>
     <string name="main_reminder_title">צא מהבית</string>
     <string name="main_reminder_text">מניין %1$s ב%2$s מתחיל בעוד %3$d דקות (%4$s)</string>
-    <string name="main_update_available">⬇ גרסה %1$s זמינה</string>
+    <string name="main_update_available">גרסה %1$s זמינה</string>
     <string name="main_update_download">הורדה</string>
     <string name="main_update_later">אח\"כ</string>
     <string name="main_update_open_failed">לא ניתן לפתוח את הקישור</string>
@@ -283,7 +283,7 @@
     <string name="geo_found_msg">%1$s\n(%2$s)</string>
     <string name="geo_activate">הפעלת מיקום זה</string>
     <string name="geo_not_found_title">הכתובת לא נמצאה</string>
-    <string name="geo_not_found_msg">לא נמצאה כתובת כזו בנתוני בתי הכנסת (החיפוש הלא-מקוון מכסה רחובות שיש בהם בית כנסת בנתונים). אפשר לנסות לחפש באינטרנט - הכתובת שהקלדתם תישלח לשירות המפות OpenStreetMap.</string>
+    <string name="geo_not_found_msg">לא נמצאה כתובת כזו במאגר הרחובות או בנתוני בתי הכנסת. אפשר לנסות לחפש באינטרנט - הכתובת שהקלדתם תישלח לשירות המפות OpenStreetMap.</string>
     <string name="geo_search_web">חיפוש באינטרנט</string>
     <string name="geo_web_not_found">הכתובת לא נמצאה גם באינטרנט</string>
     <string name="geo_web_failed">החיפוש באינטרנט נכשל: %1$s</string>
@@ -333,7 +333,7 @@
     <string name="nav_app_osmand">OsmAnd</string>
     <string name="nav_app_organic">Organic Maps</string>
     <string name="nav_app_mapsme">Maps.me</string>
-    <string name="nav_app_geo">כל אפליקציה אחרת (geo:)</string>
+    <string name="nav_app_geo">כל אפליקציית מפות אחרת (בחירה מהרשימה)</string>
     <string name="nav_app_internal">כיוון ומרחק (אופליין)</string>
     <string name="nav_app_pick">אפליקציית ניווט…</string>
     <string name="nav_app_pick_title">אפליקציית ניווט מועדפת</string>
@@ -354,7 +354,7 @@
     <string name="nav_dir_steps_btn">הצג הוראות הליכה (דורש אינטרנט)</string>
     <string name="nav_dir_steps_loading">טוען הוראות…</string>
     <string name="nav_dir_steps_failed">טעינת ההוראות נכשלה: %1$s</string>
-    <string name="nav_dir_steps_note">ההוראות מתקבלות משירות ציבורי חיצוני וייתכן שהן באנגלית</string>
+    <string name="nav_dir_steps_note">ההוראות מתקבלות משירות ציבורי חיצוני ברשת</string>
     <string name="nav_dir_steps_need_origin">נדרשת נקודת מוצא כדי לחשב מסלול</string>
     <string name="nav_dir_n">צפון</string>
     <string name="nav_dir_ne">צפון-מזרח</string>
@@ -377,14 +377,14 @@
     <string name="data_added_badge">חדש</string>
     <string name="data_removed_badge">בוטל</string>
     <!-- ui_: חיבור מסך ראשי (מועדפים, ניווט, תגיות, באנר חג), מצפן, הגדרות ניווט -->
-    <string name="ui_btn_navigate">🧭 נווט</string>
-    <string name="ui_fav_add">☆ הוסף למועדפים</string>
-    <string name="ui_fav_remove">★ הסר ממועדפים</string>
+    <string name="ui_btn_navigate">נווט</string>
+    <string name="ui_fav_add">הוסף למועדפים</string>
+    <string name="ui_fav_remove">הסר ממועדפים</string>
     <string name="ui_fav_added">נוסף למועדפים</string>
     <string name="ui_fav_removed">הוסר ממועדפים</string>
-    <string name="ui_fav_star_cd">מועדף</string>
+    <string name="ui_fav_badge">מועדף</string>
     <string name="ui_removed_line">%1$s | %2$s - בוטל</string>
-    <string name="ui_banner_dismiss">✕</string>
+    <string name="ui_banner_dismiss">הסתר</string>
     <string name="ui_banner_dismiss_cd">הסתר עד חצות</string>
     <string name="ui_settings_nav_header">ניווט</string>
     <string name="ui_settings_nav_app">אפליקציית ניווט: %1$s</string>
@@ -405,4 +405,6 @@
     <string name="ui_dir_compass_cd">שרטוט מלמעלה: מיקומך ובית הכנסת (צפון למעלה)</string>
     <string name="ui_dir_change_origin">שנה מוצא</string>
     <string name="ui_dir_you">אתה</string>
+    <string name="addr_about_header">אודות ומקורות</string>
+    <string name="addr_about_credits">© תורמי OpenStreetMap (ODbL) - נתוני רחובות ומספרי בית\nנתוני מניינים: נדרים פלוס</string>
 </resources>

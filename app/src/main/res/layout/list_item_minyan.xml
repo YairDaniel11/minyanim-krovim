@@ -54,6 +54,22 @@
                 android:textSize="11sp"
                 android:visibility="gone" />
 
+            <!-- תג "מועדף" - טקסט בלבד, זהב/ענבר (החלפה: לחיצה ארוכה על השורה / כפתור בגיליון) -->
+            <TextView
+                android:id="@+id/tvFav"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:paddingStart="7dp"
+                android:paddingEnd="7dp"
+                android:paddingTop="1dp"
+                android:paddingBottom="1dp"
+                android:singleLine="true"
+                android:text="@string/ui_fav_badge"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <!-- תג "עודכן / חדש" - זהב/ענבר -->
             <TextView
                 android:id="@+id/tvChanged"
@@ -98,18 +114,4 @@
         android:singleLine="true"
         android:textSize="13sp"
         android:textStyle="bold" />
-
-    <!-- כוכב מועדף: לחיץ בנפרד מהשורה, לא ממוקד ב-DPAD (שם: לחיצה ארוכה על השורה / כפתור בגיליון) -->
-    <TextView
-        android:id="@+id/tvStar"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="4dp"
-        android:minWidth="40dp"
-        android:minHeight="40dp"
-        android:gravity="center"
-        android:clickable="true"
-        android:focusable="false"
-        android:contentDescription="@string/ui_fav_star_cd"
-        android:textSize="24sp" />
 </LinearLayout>

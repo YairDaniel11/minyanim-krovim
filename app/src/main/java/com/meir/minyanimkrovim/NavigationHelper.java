@@ -35,9 +35,9 @@ import java.util.Locale;
  *
  * <h3>חיבור ל-MainActivity (גיליון המניין)</h3>
  * <ul>
- *   <li>שורת הבורר "מוצא: 📍 מיקום נוכחי ▾": הטקסט = {@link #getOriginRowText(Context)}
+ *   <li>שורת הבורר "מוצא: מיקום נוכחי": הטקסט = {@link #getOriginRowText(Context)}
  *       (או {@link #getOriginLabel(Context)} בלבד); בלחיצה: {@code NavigationHelper.showOriginChooser(this, new Runnable(){...רענון הטקסט...})}.</li>
- *   <li>כפתור "🧭 נווט": {@code NavigationHelper.start(this, lat, lon, שם)}.
+ *   <li>כפתור "נווט": {@code NavigationHelper.start(this, lat, lon, שם)}.
  *       לחיצה ארוכה עליו: {@code NavigationHelper.showAppChooser(this, null)} (בחירת אפליקציית ברירת מחדל).</li>
  *   <li>ב-MainActivity.onRequestPermissionsResult: {@code if (NavigationHelper.onPermissionResult(requestCode, grantResults)) return;}
  *       (נדרש רק ל-{@link #resolveOrigin}; start() לא מבקש הרשאה - DirectionActivity מבקש בעצמו).</li>
@@ -120,12 +120,10 @@ public final class NavigationHelper {
         return c.getString(R.string.nav_origin_gps);
     }
 
-    /** טקסט מוכן לשורת הבורר: "מוצא: 📍 מיקום נוכחי ▾". */
+    /** טקסט מוכן לשורת הבורר: "מוצא: מיקום נוכחי". */
     public static String getOriginRowText(Context c) {
         Origin o = getOrigin(c);
-        String icon = o.type == TYPE_GPS ? "📍"
-                : o.type == TYPE_PROFILE ? (o.slot == 0 ? "🏠" : "💼") : "📌";
-        return "מוצא: " + icon + " " + getOriginLabel(c) + " ▾";
+        return "מוצא: " + getOriginLabel(c);
     }
 
     /** דיאלוג בחירת מוצא; onChanged (יכול להיות null) נקרא אחרי שינוי. */
@@ -133,15 +131,15 @@ public final class NavigationHelper {
         final List<Integer> kinds = new ArrayList<Integer>(); // 0=gps, 1/2=פרופיל slot+1... מקודד: -1 כתובת
         final List<String> labels = new ArrayList<String>();
         kinds.add(-2);
-        labels.add("📍 " + a.getString(R.string.nav_origin_gps));
+        labels.add(a.getString(R.string.nav_origin_gps));
         for (int s = 0; s < AreaPrefs.PROFILE_COUNT; s++) {
             if (AreaPrefs.hasProfile(a, s)) {
                 kinds.add(s);
-                labels.add((s == 0 ? "🏠 " : "💼 ") + AreaPrefs.getProfileLabel(a, s));
+                labels.add(AreaPrefs.getProfileLabel(a, s));
             }
         }
         kinds.add(-1);
-        labels.add("📌 " + a.getString(R.string.nav_origin_other_addr));
+        labels.add(a.getString(R.string.nav_origin_other_addr));
         Dialogs.list(a, a.getString(R.string.nav_origin_title), labels.toArray(new CharSequence[0]),
                 new Dialogs.OnChoose() {
                     @Override public void onChoose(int index) {
@@ -429,7 +427,7 @@ public final class NavigationHelper {
         String cur = getPrefKey(a);
         CharSequence[] labels = new CharSequence[keys.size()];
         for (int i = 0; i < labels.length; i++) {
-            labels[i] = (keys.get(i).equals(cur) ? "✔ " : "") + a.getString(labelRes(keys.get(i)));
+            labels[i] = a.getString(labelRes(keys.get(i))) + (keys.get(i).equals(cur) ? " (נבחר)" : "");
         }
         Dialogs.list(a, a.getString(R.string.nav_app_pick_title), labels, new Dialogs.OnChoose() {
             @Override public void onChoose(int index) {
@@ -458,7 +456,7 @@ public final class NavigationHelper {
         keys.add(pick);
         CharSequence[] labels = new CharSequence[keys.size()];
         for (int i = 0; i < labels.length; i++) {
-            labels[i] = pick.equals(keys.get(i)) ? "⚙ " + a.getString(R.string.nav_app_pick)
+            labels[i] = pick.equals(keys.get(i)) ? a.getString(R.string.nav_app_pick)
                     : a.getString(labelRes(keys.get(i)));
         }
         Dialogs.list(a, a.getString(R.string.nav_open_in), labels, new Dialogs.OnChoose() {

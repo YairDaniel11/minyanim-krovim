@@ -443,8 +443,9 @@ public class MainActivity extends BaseActivity {
             highlighted = next;
             lastNext = next;
 
+            // כל הטקסט בצבע הרגיל; רק השעה באדום ומודגשת (ב"האחרון" אין צביעה)
             tvNext.setText(next != null
-                    ? describeEntry(next) + " - " + statusLine(next, nowMinutes)
+                    ? describeNext(next, statusLine(next, nowMinutes))
                     : getString(R.string.no_next_minyan));
             tvLast.setText(last != null
                     ? describeEntry(last) + " - " + statusLine(last, nowMinutes)
@@ -509,6 +510,21 @@ public class MainActivity extends BaseActivity {
         tvEmpty.setText(message);
         listMinyanim.setVisibility(View.GONE);
         tvEmpty.setVisibility(View.VISIBLE);
+    }
+
+    /** טקסט "המניין הקרוב": הכול בצבע הרגיל, והשעה בלבד באדום (colorNext) ומודגשת. */
+    private CharSequence describeNext(MinyanEntry entry, String status) {
+        String base = describeEntry(entry);
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(base + " - " + status);
+        String time = entry.timeLabel();
+        int idx = base.lastIndexOf(time);
+        if (idx >= 0) {
+            sb.setSpan(new android.text.style.ForegroundColorSpan(resolveAttrColor(R.attr.colorNext)),
+                    idx, idx + time.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            sb.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),
+                    idx, idx + time.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return sb;
     }
 
     private String describeEntry(MinyanEntry entry) {
@@ -612,7 +628,7 @@ public class MainActivity extends BaseActivity {
             View row = inflater.inflate(R.layout.list_item_minyan, listMinyanim, false);
             TextView tvTagChip = (TextView) row.findViewById(R.id.tvTag);
             TextView tvChangedChip = (TextView) row.findViewById(R.id.tvChanged);
-            TextView tvStar = (TextView) row.findViewById(R.id.tvStar);
+            TextView tvFavChip = (TextView) row.findViewById(R.id.tvFav);
 
             // תגית מיוחדת: צ'יפ ממולא עדין בצבע primary
             if (tags[idx] != null) {
@@ -641,13 +657,16 @@ public class MainActivity extends BaseActivity {
                 }
                 tvChangedChip.setVisibility(View.VISIBLE);
             }
-            // כוכב מועדף - נלחץ בנפרד מהשורה
-            tvStar.setText(favFlags[idx] ? "★" : "☆");
-            tvStar.setTextColor(favFlags[idx] ? amberStar() : secondaryTextColor);
-            tvStar.setOnClickListener(new View.OnClickListener() {
-                @Override public void onClick(View v) { toggleFavorite(entry); }
-            });
-            // מכשירי מקשים: לחיצה ארוכה על השורה מחליפה מועדף
+            // תג טקסט "מועדף" ליד השם (בלי כוכב)
+            if (favFlags[idx]) {
+                GradientDrawable fg = new GradientDrawable();
+                fg.setCornerRadius(10 * density);
+                fg.setColor(amberBg);
+                tvFavChip.setBackgroundDrawable(fg);
+                tvFavChip.setTextColor(amberFg);
+                tvFavChip.setVisibility(View.VISIBLE);
+            }
+            // לחיצה ארוכה על השורה מחליפה מועדף
             row.setOnLongClickListener(new View.OnLongClickListener() {
                 @Override public boolean onLongClick(View v) { toggleFavorite(entry); return true; }
             });
@@ -752,7 +771,7 @@ public class MainActivity extends BaseActivity {
         return now;
     }
 
-    /** באנר חג/ערב חג בראש המסך; "✕" מסתיר עד חצות. מתעדכן בכל refresh. */
+    /** באנר חג/ערב חג בראש המסך; כפתור "הסתר" מסתיר עד חצות. מתעדכן בכל refresh. */
     private void updateHolidayBanner() {
         Calendar now = AppClock.now();
         String text = JewishHolidays.bannerText(this, now);

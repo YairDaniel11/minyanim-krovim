@@ -28,9 +28,11 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.Locale;
 
+import javax.net.ssl.HttpsURLConnection;
+
 /**
  * מסך אופליין "כיוון ומרחק": מרחק בקו אווירי, זמן הליכה משוער, כיוון בעברית וחץ שמסתובב לפי חיישן
- * (אם קיים). מוצא GPS = עדכון חי. אין מפה. אופציונלי (ברשת): הוראות הליכה מ-OSRM ציבורי.
+ * (אם קיים). מוצא GPS = עדכון חי. אין מפה. אופציונלי (ברשת): הוראות הליכה משרת הולכי הרגל הציבורי של FOSSGIS (OSRM).
  */
 public class DirectionActivity extends BaseActivity implements SensorEventListener {
 
@@ -368,9 +370,11 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
         stepsLoading = true;
         tvSteps.setVisibility(View.VISIBLE);
         tvSteps.setText(R.string.nav_dir_steps_loading);
-        final String url = "https://router.project-osrm.org/route/v1/foot/"
+        // שרת הולכי הרגל של FOSSGIS (השרת הדמו router.project-osrm.org מנתב רכב בלבד).
+        // אין פרמטר language - OSRM לא תומך בו ומחזיר HTTP 400; ההוראות מתורגמות לעברית בצד האפליקציה.
+        final String url = "https://routing.openstreetmap.de/routed-foot/route/v1/foot/"
                 + String.format(Locale.US, "%.6f,%.6f;%.6f,%.6f", originLon, originLat, destLon, destLat)
-                + "?steps=true&overview=false&language=he";
+                + "?overview=false&steps=true";
         new Thread(new Runnable() {
             @Override public void run() {
                 String text = null, err = null;
@@ -392,44 +396,78 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
         }, "osrm").start();
     }
 
+    /** קורא את גוף התגובה (עד תקרה) כמחרוזת UTF-8. */
+    private static String readAll(InputStream in) throws Exception {
+        if (in == null) return "";
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            out.write(buf, 0, n);
+            if (out.size() > 512 * 1024) break;
+        }
+        return out.toString("UTF-8");
+    }
+
     private String fetchSteps(String url) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        // אנדרואיד 4.x: TLS 1.2 קיים אבל כבוי כברירת מחדל
+        if (Build.VERSION.SDK_INT < 21 && c instanceof HttpsURLConnection) {
+            try {
+                ((HttpsURLConnection) c).setSSLSocketFactory(new Tls12SocketFactory());
+            } catch (Exception ignored) { }
+        }
         c.setConnectTimeout(15000);
-        c.setReadTimeout(20000);
+        c.setReadTimeout(25000);
         c.setRequestProperty("User-Agent", "MinyanimKrovim-Android");
+        c.setRequestProperty("Accept", "application/json");
         String body;
         try {
-            if (c.getResponseCode() != 200) throw new Exception("HTTP " + c.getResponseCode());
-            InputStream in = c.getInputStream();
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[8192];
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                out.write(buf, 0, n);
-                if (out.size() > 512 * 1024) throw new Exception("big");
+            int code = c.getResponseCode();
+            if (code != 200) {
+                // הודעת שגיאה מועילה: הקוד + תחילת גוף השגיאה (OSRM מחזיר JSON עם message)
+                String eb = "";
+                try { eb = readAll(c.getErrorStream()).trim(); } catch (Exception ignored) { }
+                try {
+                    JSONObject ej = new JSONObject(eb);
+                    String m = ej.optString("message", ej.optString("code", ""));
+                    if (m.length() > 0) eb = ej.optString("code", "") + (ej.optString("code", "").length() > 0 ? ": " : "") + m;
+                } catch (Exception ignored) { }
+                if (eb.length() > 160) eb = eb.substring(0, 160);
+                throw new Exception("קוד " + code + (eb.length() > 0 ? " - " + eb : ""));
             }
-            body = out.toString("UTF-8");
+            body = readAll(c.getInputStream());
         } finally {
             c.disconnect();
         }
-        JSONArray steps = new JSONObject(body).getJSONArray("routes").getJSONObject(0)
-                .getJSONArray("legs").getJSONObject(0).getJSONArray("steps");
+        JSONObject root = new JSONObject(body);
+        JSONArray routes = root.optJSONArray("routes");
+        if (routes == null || routes.length() == 0) {
+            throw new Exception("לא נמצא מסלול הליכה (" + root.optString("code", "?") + ")");
+        }
+        JSONArray steps = routes.getJSONObject(0).getJSONArray("legs").getJSONObject(0).getJSONArray("steps");
         StringBuilder sb = new StringBuilder();
+        int num = 0;
         for (int i = 0; i < steps.length(); i++) {
             JSONObject s = steps.getJSONObject(i);
             JSONObject man = s.getJSONObject("maneuver");
             String type = man.optString("type");
-            String mod = hebModifier(man.optString("modifier"));
+            String modRaw = man.optString("modifier");
+            String mod = hebModifier(modRaw);
             String name = s.optString("name");
             int dist = (int) Math.round(s.optDouble("distance", 0));
-            if ("arrive".equals(type)) sb.append(i + 1).append(". הגעתם ליעד");
-            else {
-                sb.append(i + 1).append(". ");
+            num++;
+            sb.append(num).append(". ");
+            if ("arrive".equals(type)) {
+                sb.append("הגעתם ליעד");
+            } else {
                 if ("depart".equals(type)) sb.append("התחילו ללכת");
-                else if (mod.length() > 0 && !"straight".equals(man.optString("modifier"))) sb.append("פנו ").append(mod);
+                else if ("roundabout".equals(type) || "rotary".equals(type) || "roundabout turn".equals(type)) sb.append("היכנסו לכיכר");
+                else if ("exit roundabout".equals(type) || "exit rotary".equals(type)) sb.append("צאו מהכיכר");
+                else if (mod.length() > 0 && !"straight".equals(modRaw)) sb.append("פנו ").append(mod);
                 else sb.append("המשיכו ישר");
                 if (name.length() > 0) sb.append(" ברחוב ").append(name);
-                sb.append(" (").append(dist).append(" מ')");
+                if (dist > 0) sb.append(" (").append(dist).append(" מטר)");
             }
             sb.append('\n');
         }

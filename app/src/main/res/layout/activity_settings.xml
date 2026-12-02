@@ -476,5 +476,23 @@
         android:text="@string/settings_ignore_battery"
         android:layout_marginBottom="12dp" />
 
+
+    <!-- ===== אודות ומקורות ===== -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/addr_about_header"
+        android:textColor="?attr/m3Primary"
+        android:textStyle="bold"
+        android:textSize="15sp"
+        android:layout_marginBottom="6dp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/addr_about_credits"
+        android:textSize="13sp"
+        android:layout_marginBottom="18dp" />
+
 </LinearLayout>
 </ScrollView>
