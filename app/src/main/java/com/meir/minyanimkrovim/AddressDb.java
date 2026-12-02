@@ -10,6 +10,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -73,6 +74,7 @@ final class AddressDb {
     /** בחיפוש בלי עיר מתעלמים מהתאמות חלשות (שם השאילתה ארוך מהרחוב) - הן מייצרות רעש. */
     private static final int SCAN_MAX_SCORE = 4;
     private static final int MAX_RESULTS = 8;
+    private static final int MAX_SCAN_RESULTS = 40;
 
     private final Source src;
     private List<Settlement> index;
@@ -627,6 +629,30 @@ final class AddressDb {
         return out;
     }
 
+    /** דיוק התוצאה: 0 = מספר הבית נמצא במפה, 1 = הערכה, 2 = מרכז הרחוב בלבד. */
+    private static int tier(String how) {
+        if ("point".equals(how) || "point-nosuffix".equals(how)) return 0;
+        if ("center".equals(how)) return 2;
+        return 1;
+    }
+
+    /** אוכלוסיית יישובים גדולים (באלפים, בקירוב) לצורך סדר התצוגה; יישוב שלא ברשימה = 0 (אחריהם לפי מספר רחובות). */
+    private static final Map<String, Integer> POP = new HashMap<String, Integer>();
+    static {
+        String[] n = {"ירושלים", "תל־אביב–יפו", "חיפה", "ראשון לציון", "פתח תקווה", "אשדוד", "נתניה", "באר שבע",
+                "בני ברק", "חולון", "בית שמש", "אשקלון", "רחובות", "רמת גן", "בת ים", "כפר סבא", "הרצליה", "חדרה",
+                "מודיעין־מכבים־רעות", "מודיעין עילית", "לוד", "רמלה", "רעננה", "אלעד", "קרית אתא", "טבריה",
+                "רמת השרון", "קריית טבעון"};
+        int[] v = {980, 470, 290, 260, 255, 230, 230, 215, 215, 195, 160, 145, 145, 170, 130, 105, 100, 100,
+                100, 80, 80, 75, 80, 55, 60, 48, 48, 18};
+        for (int i = 0; i < n.length; i++) POP.put(n[i], v[i]);
+    }
+
+    private static int population(String city) {
+        Integer v = city == null ? null : POP.get(city);
+        return v == null ? 0 : v;
+    }
+
     /** בלי עיר: עוברים על כל יישובי המאגר (קובץ אחד בכל פעם, בלי להחזיק בזיכרון) ומסננים רחובות מתאימים. */
     private List<Hit> scanAll(List<String> qcore, int num, String suf) throws IOException {
         Map<String, List<Settlement>> byFile = new LinkedHashMap<String, List<Settlement>>();
@@ -661,10 +687,15 @@ final class AddressDb {
         Collections.sort(all, new Comparator<Hit>() {
             @Override public int compare(Hit a, Hit b) {
                 if (a.score != b.score) return a.score < b.score ? -1 : 1;
+                int ta = tier(a.how), tb = tier(b.how);
+                if (ta != tb) return ta < tb ? -1 : 1;
+                int pa = population(a.city), pb = population(b.city);
+                if (pa != pb) return pa > pb ? -1 : 1;
                 if (a.settlementStreets != b.settlementStreets) return a.settlementStreets > b.settlementStreets ? -1 : 1;
                 return 0;
             }
         });
-        return all.size() > MAX_RESULTS ? new ArrayList<Hit>(all.subList(0, MAX_RESULTS)) : all;
+        // בלי עיר מציגים יותר תוצאות (רחוב נפוץ כמו "יהודה הנשיא" קיים בעשרות יישובים; ערים גדולות לא ייפלו מהרשימה)
+        return all.size() > MAX_SCAN_RESULTS ? new ArrayList<Hit>(all.subList(0, MAX_SCAN_RESULTS)) : all;
     }
 }

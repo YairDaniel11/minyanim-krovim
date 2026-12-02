@@ -2,6 +2,7 @@ package com.meir.minyanimkrovim;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.DialogInterface;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
@@ -161,6 +162,11 @@ public final class NavigationHelper {
     }
 
     private static void askAddress(final Activity a, final Runnable onChanged) {
+        askAddress(a, onChanged, null);
+    }
+
+    /** prefill: טקסט קודם שיוחזר לשדה (למשל אחרי "חזור" מרשימת התוצאות). */
+    private static void askAddress(final Activity a, final Runnable onChanged, String prefill) {
         final Dialog d = new Dialog(a);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout box = new LinearLayout(a);
@@ -182,6 +188,7 @@ public final class NavigationHelper {
         final EditText et = new EditText(a);
         et.setHint(R.string.geo_addr_hint);
         et.setSingleLine(true);
+        if (prefill != null) { et.setText(prefill); et.setSelection(prefill.length()); }
         et.setImeOptions(EditorInfo.IME_ACTION_DONE);
         et.setTextColor(Dialogs.color(a, R.attr.colorTextMain));
         et.setHintTextColor(Dialogs.color(a, R.attr.colorTextSecondary));
@@ -228,19 +235,41 @@ public final class NavigationHelper {
         d.show();
     }
 
+    private static final int PAGE_SIZE = 8;
+
+    /** מציג עד limit תוצאות; אם יש עוד - שורה אחרונה "טען עוד ערים". חזור = חזרה להקלדת הכתובת. */
+    private static void showResults(final Activity a, final List<AddressGeocoder.Result> results, final int limit,
+                                    final String query, final boolean online, final Runnable onChanged) {
+        final boolean more = results.size() > limit;
+        int n = more ? limit : results.size();
+        String[] labels = new String[n + (more ? 1 : 0)];
+        for (int i = 0; i < n; i++) {
+            labels[i] = results.get(i).label + " (" + results.get(i).accuracy + ")";
+        }
+        if (more) labels[n] = a.getString(R.string.geo_load_more, results.size() - n);
+        final int shown = n;
+        Dialog pick = Dialogs.list(a, a.getString(R.string.geo_pick_result), labels, new Dialogs.OnChoose() {
+            @Override public void onChoose(int index) {
+                if (index >= shown) showResults(a, results, results.size(), query, online, onChanged);
+                else chooseAddress(a, results.get(index), onChanged);
+            }
+        });
+        if (pick != null && !online) {
+            pick.setOnCancelListener(new DialogInterface.OnCancelListener() {
+                @Override public void onCancel(DialogInterface di) {
+                    if (!gone(a)) askAddress(a, onChanged, query);
+                }
+            });
+        }
+    }
+
     private static void search(final Activity a, final String query, final boolean online, final Runnable onChanged) {
         Toast.makeText(a, R.string.geo_searching, Toast.LENGTH_SHORT).show();
         AddressGeocoder.Callback cb = new AddressGeocoder.Callback() {
             @Override public void onResults(final List<AddressGeocoder.Result> results) {
                 if (gone(a)) return;
                 if (results.size() == 1) { chooseAddress(a, results.get(0), onChanged); return; }
-                String[] labels = new String[results.size()];
-                for (int i = 0; i < labels.length; i++) {
-                    labels[i] = results.get(i).label + " (" + results.get(i).accuracy + ")";
-                }
-                Dialogs.list(a, a.getString(R.string.geo_pick_result), labels, new Dialogs.OnChoose() {
-                    @Override public void onChoose(int index) { chooseAddress(a, results.get(index), onChanged); }
-                });
+                showResults(a, results, PAGE_SIZE, query, online, onChanged);
             }
             @Override public void onNotFound() {
                 if (gone(a)) return;

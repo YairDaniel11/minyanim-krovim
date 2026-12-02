@@ -448,4 +448,5 @@
     <string name="backup_err_denied">אין הרשאה לכתוב או לקרוא במיקום הזה. נסה מיקום אחר.</string>
     <string name="backup_err_space">אין מספיק מקום פנוי באחסון.</string>
     <string name="backup_err_generic">לא ניתן לשמור את הקובץ במיקום שנבחר.</string>
+    <string name="geo_load_more">טען עוד ערים (%1$d)…</string>
 </resources>
