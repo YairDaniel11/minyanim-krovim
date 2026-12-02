@@ -521,8 +521,6 @@ public class MainActivity extends BaseActivity {
         if (idx >= 0) {
             sb.setSpan(new android.text.style.ForegroundColorSpan(resolveAttrColor(R.attr.colorNext)),
                     idx, idx + time.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            sb.setSpan(new android.text.style.StyleSpan(Typeface.BOLD),
-                    idx, idx + time.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         return sb;
     }
