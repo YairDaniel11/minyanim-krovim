@@ -75,8 +75,16 @@ public class UpdateChecker {
             public void run() {
                 try {
                     JSONObject o = new JSONObject(fetch(LATEST_URL));
-                    int latest = lastNumber(o.optString("tag_name", ""));
-                    if (latest < 0) latest = lastNumber(o.optString("name", ""));
+                    // מספר הבנייה נגזר משם קובץ ה-APK ב-assets (תומך בתגים כמו v1.1); אחרת מהתג/השם
+                    java.util.List<String> assetNames = new java.util.ArrayList<>();
+                    org.json.JSONArray assets = o.optJSONArray("assets");
+                    if (assets != null) {
+                        for (int i = 0; i < assets.length(); i++) {
+                            JSONObject a = assets.optJSONObject(i);
+                            if (a != null) assetNames.add(a.optString("name", ""));
+                        }
+                    }
+                    int latest = releaseBuildNumber(assetNames, o.optString("tag_name", ""), o.optString("name", ""));
                     if (latest < 0) return;
                     final String url = o.optString("html_url", "");
                     final int installed = lastNumber(installedVersionName(app));
@@ -107,6 +115,31 @@ public class UpdateChecker {
         } catch (Exception e) {
             return "";
         }
+    }
+
+    private static final Pattern APK_BUILD =
+            Pattern.compile("(?i)minyanim-krovim-\\d+\\.(\\d+)(?:-[^/]*)?\\.apk");
+
+    /** מספר הבנייה משם קובץ APK ("minyanim-krovim-1.28-release.apk" -> 28); -1 אם השם לא בפורמט. טהור. */
+    static int buildNumberFromApkName(String name) {
+        if (name == null) return -1;
+        Matcher m = APK_BUILD.matcher(name);
+        if (!m.find()) return -1;
+        try { return Integer.parseInt(m.group(1)); } catch (NumberFormatException e) { return -1; }
+    }
+
+    /**
+     * מספר הבנייה של שחרור: קודם משמות ה-APK ב-assets (הגבוה ביותר אם יש כמה); אם אין - מהתג, ואם אין גם
+     * שם - משם השחרור (כמו lastNumber). טהור וניתן לבדיקה בלי Context.
+     */
+    static int releaseBuildNumber(java.util.List<String> assetNames, String tag, String name) {
+        int best = -1;
+        if (assetNames != null) {
+            for (String a : assetNames) best = Math.max(best, buildNumberFromApkName(a));
+        }
+        if (best >= 0) return best;
+        int n = lastNumber(tag);
+        return n >= 0 ? n : lastNumber(name);
     }
 
     /** המספר האחרון במחרוזת ("1.14" / "build-14" -> 14); -1 אם אין. */

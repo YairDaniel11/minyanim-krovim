@@ -10,6 +10,31 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <!-- חיישן כיוון למסך "כיוון ומרחק" - לא חובה (במכשיר בלי חיישן מוצג הכיוון בטקסט) -->
+    <uses-feature android:name="android.hardware.sensor.compass" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
+
+    <!-- Android 11+: נראות לאפליקציות ניווט (NavigationHelper) -->
+    <queries>
+        <package android:name="com.waze" />
+        <package android:name="com.google.android.apps.maps" />
+        <package android:name="net.osmand" />
+        <package android:name="net.osmand.plus" />
+        <package android:name="app.organicmaps" />
+        <package android:name="com.mapswithme.maps.pro" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="geo" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="google.navigation" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="waze" />
+        </intent>
+    </queries>
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -20,6 +45,9 @@
          עיון באחסון המקומי, או שאין בהם בכלל אפליקציית ניהול קבצים -
          ראו SettingsActivity.openFilePicker(). -->
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+    <!-- ייצוא גיבוי לתיקיית ההורדות במכשירים ישנים (עד API 28) שאין בהם מנהל מסמכים -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
 
     <application
@@ -37,6 +65,10 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- קיצור "המניין הקרוב" בלחיצה ארוכה על האייקון (API 25+; ב-API נמוך מתעלמים) -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
 
         <activity
@@ -53,6 +85,11 @@
             android:name=".AreaActivity"
             android:exported="false"
             android:label="@string/area_title" />
+
+        <activity
+            android:name=".DirectionActivity"
+            android:exported="false"
+            android:label="@string/nav_dir_title" />
 
         <activity
             android:name=".LocationsActivity"

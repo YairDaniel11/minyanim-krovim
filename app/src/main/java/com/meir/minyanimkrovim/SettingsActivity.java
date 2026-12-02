@@ -41,6 +41,12 @@ public class SettingsActivity extends BaseActivity {
     private static final int REQUEST_CODE_OPEN_FILE = 1001;
     private static final int REQUEST_CODE_BROWSE_FILE = 1003;
     private static final int REQUEST_CODE_STORAGE_PERMISSION = 1004;
+    // גיבוי והעברה
+    private static final int REQUEST_CODE_BACKUP_CREATE = 1006;
+    private static final int REQUEST_CODE_BACKUP_OPEN = 1007;
+    private static final int REQUEST_CODE_BACKUP_BROWSE = 1008;
+    private static final int REQUEST_CODE_PERM_BACKUP_WRITE = 1009;
+    private static final int REQUEST_CODE_PERM_BACKUP_READ = 1010;
 
     /** "כמה דקות לפני" - האפשרויות בהוספת התראה לזמן יום. */
     private static final int[] BEFORE_OPTIONS = {0, 5, 10, 15, 20, 30, 45, 60, 90};
@@ -99,6 +105,23 @@ public class SettingsActivity extends BaseActivity {
 
         setupThemeSelector();
         setupClockSection();
+        setupBackupSection();
+        setupNavAppRow();
+    }
+
+    /** שורת "אפליקציית ניווט: X" - לחיצה פותחת את בורר האפליקציה (נגיש ב-DPAD כשאר הכפתורים). */
+    private void setupNavAppRow() {
+        final Button b = (Button) findViewById(R.id.btnNavApp);
+        b.setText(getString(R.string.ui_settings_nav_app, NavigationHelper.getAppLabel(this)));
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                NavigationHelper.showAppChooser(SettingsActivity.this, new Runnable() {
+                    @Override public void run() {
+                        b.setText(getString(R.string.ui_settings_nav_app, NavigationHelper.getAppLabel(SettingsActivity.this)));
+                    }
+                });
+            }
+        });
     }
 
     @Override
@@ -536,6 +559,17 @@ public class SettingsActivity extends BaseActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        if (requestCode == REQUEST_CODE_PERM_BACKUP_WRITE) {
+            if (granted) writeBackupToPublicFolder();
+            else Toast.makeText(this, R.string.backup_perm_denied, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (requestCode == REQUEST_CODE_PERM_BACKUP_READ) {
+            if (granted) startActivityForResult(new Intent(this, FileBrowserActivity.class), REQUEST_CODE_BACKUP_BROWSE);
+            else Toast.makeText(this, R.string.file_browser_permission_denied, Toast.LENGTH_LONG).show();
+            return;
+        }
         if (requestCode == REQUEST_CODE_STORAGE_PERMISSION) {
             if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                 startActivityForResult(new Intent(this, FileBrowserActivity.class), REQUEST_CODE_BROWSE_FILE);
@@ -548,6 +582,25 @@ public class SettingsActivity extends BaseActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_CODE_BACKUP_CREATE) {
+            if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+                writeBackupToUri(data.getData());
+            }
+            return;
+        }
+        if (requestCode == REQUEST_CODE_BACKUP_OPEN) {
+            if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+                confirmImportBackup(data.getData());
+            }
+            return;
+        }
+        if (requestCode == REQUEST_CODE_BACKUP_BROWSE) {
+            if (resultCode == Activity.RESULT_OK && data != null) {
+                String path = data.getStringExtra(FileBrowserActivity.EXTRA_SELECTED_PATH);
+                if (path != null) confirmImportBackup(Uri.fromFile(new java.io.File(path)));
+            }
+            return;
+        }
         if (requestCode == REQUEST_CODE_OPEN_FILE && resultCode == Activity.RESULT_OK && data != null) {
             Uri uri = data.getData();
             if (uri == null) return;
@@ -556,6 +609,137 @@ public class SettingsActivity extends BaseActivity {
             String path = data.getStringExtra(FileBrowserActivity.EXTRA_SELECTED_PATH);
             if (path == null) return;
             importFile(Uri.fromFile(new java.io.File(path)));
+        }
+    }
+
+    // ------------------------------------------------------------------ גיבוי והעברה
+
+    private void setupBackupSection() {
+        findViewById(R.id.btnBackupExport).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { startBackupExport(); }
+        });
+        findViewById(R.id.btnBackupImport).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { startBackupImport(); }
+        });
+    }
+
+    /**
+     * ייצוא: ACTION_CREATE_DOCUMENT (API 19+, בלי הרשאות) כשיש במכשיר אפליקציה שמטפלת בו;
+     * אחרת (מכשירי מקשים בלי מנהל מסמכים) כתיבה לתיקיית ההורדות / לאחסון הפרטי-חיצוני של האפליקציה.
+     */
+    private void startBackupExport() {
+        if (Build.VERSION.SDK_INT >= 19) {
+            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("application/json");
+            intent.putExtra(Intent.EXTRA_TITLE, BackupManager.defaultFileName());
+            if (intent.resolveActivity(getPackageManager()) != null) {
+                try {
+                    startActivityForResult(intent, REQUEST_CODE_BACKUP_CREATE);
+                    return;
+                } catch (Exception ignored) {
+                    // נופלים לכתיבה ישירה
+                }
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 23 && Build.VERSION.SDK_INT <= 28
+                && checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                        != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE},
+                    REQUEST_CODE_PERM_BACKUP_WRITE);
+            return;
+        }
+        writeBackupToPublicFolder();
+    }
+
+    private void writeBackupToUri(Uri uri) {
+        try {
+            java.io.OutputStream out = getContentResolver().openOutputStream(uri);
+            if (out == null) throw new java.io.IOException("no stream");
+            try {
+                BackupManager.writeTo(this, out);
+            } finally {
+                out.close();
+            }
+            Toast.makeText(this, R.string.backup_export_ok_generic, Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, getString(R.string.backup_export_fail, String.valueOf(e.getMessage())),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** API 19-28: Download הציבורי; API 29+: תיקיית האפליקציה בחיצוני (נגישה במנהל קבצים / USB). */
+    private void writeBackupToPublicFolder() {
+        java.io.File dir = null;
+        if (Build.VERSION.SDK_INT <= 28) {
+            dir = android.os.Environment.getExternalStoragePublicDirectory(
+                    android.os.Environment.DIRECTORY_DOWNLOADS);
+        }
+        try {
+            java.io.File f;
+            try {
+                if (dir == null) throw new java.io.IOException("scoped");
+                f = BackupManager.writeToDir(this, dir);
+            } catch (Exception first) {
+                java.io.File ext = getExternalFilesDir(null);
+                if (ext == null) throw first;
+                f = BackupManager.writeToDir(this, ext);
+            }
+            Toast.makeText(this, getString(R.string.backup_export_ok, f.getAbsolutePath()),
+                    Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, getString(R.string.backup_export_fail, String.valueOf(e.getMessage())),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** ייבוא: API 29+ בורר המערכת; ישן - הדפדפן הפנימי (כמו טעינת קובץ אישי). */
+    private void startBackupImport() {
+        if (Build.VERSION.SDK_INT < 29) {
+            if (Build.VERSION.SDK_INT >= 23
+                    && checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE)
+                            != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE},
+                        REQUEST_CODE_PERM_BACKUP_READ);
+                return;
+            }
+            startActivityForResult(new Intent(this, FileBrowserActivity.class), REQUEST_CODE_BACKUP_BROWSE);
+            return;
+        }
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        try {
+            startActivityForResult(intent, REQUEST_CODE_BACKUP_OPEN);
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.backup_no_picker, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void confirmImportBackup(final Uri uri) {
+        Dialogs.confirm(this, getString(R.string.backup_import_confirm),
+                getString(R.string.backup_import_yes), getString(R.string.btn_cancel), new Runnable() {
+                    @Override public void run() { doImportBackup(uri); }
+                });
+    }
+
+    private void doImportBackup(Uri uri) {
+        java.io.InputStream in = null;
+        try {
+            in = getContentResolver().openInputStream(uri);
+            if (in == null) throw new java.io.IOException("no stream");
+            BackupManager.importFrom(this, in);
+            Toast.makeText(this, R.string.backup_import_ok, Toast.LENGTH_LONG).show();
+            recreate(); // מחיל את ערכת הנושא ומרענן את כל המסך
+        } catch (BackupManager.BackupException e) {
+            Toast.makeText(this, getString(R.string.backup_import_fail, e.getMessage()), Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, getString(R.string.backup_import_fail, String.valueOf(e.getMessage())),
+                    Toast.LENGTH_LONG).show();
+        } finally {
+            if (in != null) {
+                try { in.close(); } catch (java.io.IOException ignored) { }
+            }
         }
     }
 

@@ -31,8 +31,10 @@ public class AlarmReceiver extends BroadcastReceiver {
         AppClock.init(context);
         String reminderTitle = intent.getStringExtra(EXTRA_REMINDER_TITLE);
         if (reminderTitle != null) {
-            postNotification(context, 6000 + (intent.getIntExtra(EXTRA_REMINDER_ID, 0) % 1000),
+            int reminderId = intent.getIntExtra(EXTRA_REMINDER_ID, 0);
+            postNotification(context, 6000 + (reminderId % 1000),
                     reminderTitle, intent.getStringExtra(EXTRA_REMINDER_TEXT));
+            ReminderStore.remove(context, reminderId); // חד-פעמית - נמחקת אחרי הירייה
             return;
         }
         final int zmanAlarmId = intent.getIntExtra(EXTRA_ZMAN_ALARM_ID, -1);

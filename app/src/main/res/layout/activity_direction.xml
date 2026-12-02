@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- מסך "כיוון ומרחק": שרטוט מבט-מלמעלה (צפון למעלה) בכל מכשיר; הוראת פנייה רק עם חיישן, אחרת שורת כיוון. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="?attr/colorBgMain"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <TextView
+            android:id="@+id/tvDirDest"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="?attr/colorTextMain"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvDirOrigin"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="8dp"
+            android:background="?attr/bgCard"
+            android:gravity="center"
+            android:padding="8dp"
+            android:textColor="?attr/colorTextMain"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <com.meir.minyanimkrovim.DirectionPlanView
+            android:id="@+id/dirPlan"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:contentDescription="@string/ui_dir_compass_cd" />
+
+        <!-- רק עם חיישן: הוראת פנייה בטקסט גדול -->
+        <TextView
+            android:id="@+id/tvDirTurn"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:textColor="?attr/colorTextMain"
+            android:textSize="24sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <!-- בלי חיישן: "צפון-מזרח" + הסבר -->
+        <TextView
+            android:id="@+id/tvDirDirection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:textColor="?attr/colorTextMain"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvDirExplain"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="?attr/colorTextSecondary"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvDirDistance"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:textColor="?attr/m3Primary"
+            android:textSize="34sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvDirWalk"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="?attr/colorTextMain"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/tvDirStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:textColor="?attr/colorTextSecondary"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/btnDirOrigin"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="?attr/bgFilled"
+            android:focusable="true"
+            android:text="@string/ui_dir_change_origin"
+            android:textColor="?attr/m3OnPrimary" />
+
+        <Button
+            android:id="@+id/btnDirApp"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="?attr/bgTonal"
+            android:focusable="true"
+            android:text="@string/nav_app_pick"
+            android:textColor="?attr/m3OnSecondaryContainer" />
+
+        <Button
+            android:id="@+id/btnDirSteps"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:background="?attr/bgTonal"
+            android:focusable="true"
+            android:text="@string/nav_dir_steps_btn"
+            android:textColor="?attr/m3OnSecondaryContainer" />
+
+        <TextView
+            android:id="@+id/tvDirSteps"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="?attr/colorTextMain"
+            android:textSize="15sp"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btnDirBack"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="?attr/bgTonal"
+            android:focusable="true"
+            android:text="@string/nav_dir_back"
+            android:textColor="?attr/m3OnSecondaryContainer" />
+    </LinearLayout>
+</ScrollView>

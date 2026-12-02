@@ -30,6 +30,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public class MainActivity extends BaseActivity {
 
@@ -67,6 +68,14 @@ public class MainActivity extends BaseActivity {
     private static final String FILTER_ALL = "all";
     private static final String[] FILTER_KEYS = {FILTER_NEAR, FILTER_ALL, "shacharit", "mincha", "arvit"};
 
+    /** תאריך (dateKey) שבו המשתמש הסתיר את באנר החג - מוסתר עד חצות. */
+    private static final String KEY_HOLIDAY_DISMISSED = "holiday_dismissed_date";
+    private LinearLayout holidayBanner;
+    private TextView tvHolidayText;
+    /** "המניין הקרוב" שחושב ב-refresh האחרון (ביום הנוכחי; אחרת null) - לקיצור האייקון. */
+    private MinyanEntry lastNext;
+    /** הרשימה המוצגת כעת (אחרי סינון והצמדת מועדפים) - למציאת שורה לגלילה. */
+    private List<MinyanEntry> shownEntries = new ArrayList<>();
     private LinearLayout profileTabs, updateBanner;
     private ChipFlowLayout chipRow;
     private TextView tvUpdateText;
@@ -105,6 +114,15 @@ public class MainActivity extends BaseActivity {
         chipRow = (ChipFlowLayout) findViewById(R.id.chipRow);
         updateBanner = (LinearLayout) findViewById(R.id.updateBanner);
         tvUpdateText = (TextView) findViewById(R.id.tvUpdateText);
+        holidayBanner = (LinearLayout) findViewById(R.id.holidayBanner);
+        tvHolidayText = (TextView) findViewById(R.id.tvHolidayText);
+        findViewById(R.id.btnHolidayDismiss).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                // מסתיר עד חצות: נשמר התאריך של היום; ביום הבא הבאנר חוזר (אם יש חג)
+                viewPrefs().edit().putInt(KEY_HOLIDAY_DISMISSED, dateKey(AppClock.now())).apply();
+                updateHolidayBanner();
+            }
+        });
 
         AppClock.init(this);
         selectedDayOfWeek = AppClock.now().get(Calendar.DAY_OF_WEEK);
@@ -119,6 +137,60 @@ public class MainActivity extends BaseActivity {
         requestNotificationPermissionIfNeeded();
         // טעינה מיידית - אחרי החלפת ערכת נושא (recreate) אסור להסתמך רק על onResume
         refresh();
+        handleNextMinyanShortcut();
+    }
+
+    /** האקטיביטי כבר פתוח והמשתמש לחץ על הקיצור "המניין הקרוב" באייקון. */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (isGone()) return;
+        refresh();
+        handleNextMinyanShortcut();
+    }
+
+    /**
+     * קיצור האייקון (ShortcutIntents): עובר ליום הנוכחי, גולל למניין הקרוב ופותח את הגיליון שלו.
+     * אין מניין קרוב היום - נשארים במצב הרגיל. הפעולה נצרכת כדי שלא תחזור בסיבוב מסך.
+     */
+    private void handleNextMinyanShortcut() {
+        Intent in = getIntent();
+        if (!ShortcutIntents.isNextMinyan(in)) return;
+        ShortcutIntents.consume(in);
+        followToday = true;
+        selectedDayOfWeek = AppClock.now().get(Calendar.DAY_OF_WEEK);
+        refresh();
+        final MinyanEntry next = lastNext;
+        if (next == null) return; // אין עוד מניינים - מצב רגיל
+        final int idx = shownEntries.indexOf(next);
+        final View sv = findScrollParent();
+        if (idx >= 0 && sv instanceof ScrollView) {
+            sv.post(new Runnable() {
+                @Override public void run() {
+                    View row = listMinyanim.getChildAt(idx);
+                    if (row != null) {
+                        ((ScrollView) sv).scrollTo(0, Math.max(0, listMinyanim.getTop() + row.getTop() - 20));
+                        row.requestFocus();
+                    }
+                }
+            });
+        }
+        showMinyanSheet(next);
+    }
+
+    private View findScrollParent() {
+        View p = (View) listMinyanim.getParent();
+        while (p != null && !(p instanceof ScrollView) && p.getParent() instanceof View) {
+            p = (View) p.getParent();
+        }
+        return p;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (NavigationHelper.onPermissionResult(requestCode, grantResults)) return;
     }
 
     private static int dateKey(Calendar c) {
@@ -307,12 +379,15 @@ public class MainActivity extends BaseActivity {
     @Override
     protected void onDestroy() {
         handler.removeCallbacks(refreshRunnable);
+        NavigationHelper.cancel();
         dismissOpenDialog();
         super.onDestroy();
     }
 
     private void refresh() {
         syncSelectedDayWithClock(); // חצות: "היום" לא קופא
+        updateHolidayBanner();
+        lastNext = null;
         updateDaySelectionColors();
         updateProfileTabs();
 
@@ -366,6 +441,7 @@ public class MainActivity extends BaseActivity {
             MinyanEntry next = MinyanDataStore.findNext(dayEntries, nowMinutes);
             MinyanEntry last = MinyanDataStore.findLast(dayEntries, nowMinutes);
             highlighted = next;
+            lastNext = next;
 
             tvNext.setText(next != null
                     ? describeEntry(next) + " - " + statusLine(next, nowMinutes)
@@ -389,8 +465,11 @@ public class MainActivity extends BaseActivity {
         // סינון הצ'יפים חל על הרשימה בלבד ("המניין הקרוב" ו"האחרון" למעלה לא מושפעים)
         boolean hadEntries = hadDayEntries;
         dayEntries = applyChipFilter(dayEntries, isToday, now, nowMinutes);
+        // מועדפים מוצמדים לראש הרשימה המוצגת - רק אחרי שחושבו "הקרוב" ו"האחרון" על הרשימה הממוינת לפי זמן
+        dayEntries = FavoritesStore.sortFavoritesFirst(this, dayEntries);
 
         if (dayEntries.isEmpty()) {
+            shownEntries = new ArrayList<>();
             listMinyanim.setVisibility(View.GONE);
             tvEmpty.setVisibility(View.VISIBLE);
             // אין מניינים ליום הזה - שונה במפורש מ"לא נטען קובץ בכלל"
@@ -463,14 +542,27 @@ public class MainActivity extends BaseActivity {
     private void populateList(List<MinyanEntry> entries, int nowMinutes, MinyanEntry highlighted) {
         // חתימת מבנה: אם התוכן (חוץ מטקסט "לפני X דקות") לא השתנה - מעדכנים רק את שורות הסטטוס
         // במקום לבנות מחדש. בנייה מחדש בכל 30 שניות איבדה פוקוס וגרמה לגלילה "לקפוץ" באמצע הרשימה.
+        shownEntries = entries;
+        // מצב מועדפים / תגית מיוחדת / שינוי אחרון - מחושבים פעם אחת לכל רשומה ונכללים בחתימה
+        final Set<String> favs = FavoritesStore.getAll(this);
+        final int n = entries.size();
+        final boolean[] favFlags = new boolean[n];
+        final String[] tags = new String[n];
+        final ChangeTracker.EntryChange[] changes = new ChangeTracker.EntryChange[n];
         StringBuilder sb = new StringBuilder();
         sb.append(nowMinutes >= 0).append('|').append(resolveAttrDrawable(R.attr.bgCard)).append('|')
                 .append(currentFilter).append('|')
                 .append(resolveAttrColor(R.attr.colorNext)).append('|')
                 .append(resolveAttrColor(R.attr.m3Primary)).append('|');
-        for (MinyanEntry e : entries) {
+        for (int i = 0; i < n; i++) {
+            MinyanEntry e = entries.get(i);
+            favFlags[i] = favs.contains(FavoritesStore.keyOf(e));
+            tags[i] = SpecialTags.tagLabel(this, e);
+            changes[i] = ChangeTracker.getChangeFor(this, e);
             sb.append(e.shulId).append('#').append(e.shulName).append('~').append(e.nusach).append('~').append(e.prayerLabel(this))
-                    .append('~').append(e.timeLabel()).append('~').append(e == highlighted).append(';');
+                    .append('~').append(e.timeLabel()).append('~').append(e == highlighted)
+                    .append('~').append(favFlags[i]).append('~').append(tags[i])
+                    .append('~').append(changes[i] == null ? "" : changes[i].type + changes[i].oldTime).append(';');
         }
         String signature = sb.toString();
         if (signature.equals(listSignature) && listMinyanim.getChildCount() == entries.size()) {
@@ -514,8 +606,51 @@ public class MainActivity extends BaseActivity {
         int onPrimaryColor = resolveAttrColor(R.attr.m3OnPrimary);
         final float density = getResources().getDisplayMetrics().density;
 
-        for (final MinyanEntry entry : entries) {
+        final int amberBg = amberBg(), amberFg = amberFg();
+        for (int idx = 0; idx < n; idx++) {
+            final MinyanEntry entry = entries.get(idx);
             View row = inflater.inflate(R.layout.list_item_minyan, listMinyanim, false);
+            TextView tvTagChip = (TextView) row.findViewById(R.id.tvTag);
+            TextView tvChangedChip = (TextView) row.findViewById(R.id.tvChanged);
+            TextView tvStar = (TextView) row.findViewById(R.id.tvStar);
+
+            // תגית מיוחדת: צ'יפ ממולא עדין בצבע primary
+            if (tags[idx] != null) {
+                GradientDrawable tg = new GradientDrawable();
+                tg.setCornerRadius(10 * density);
+                tg.setColor((primaryColor & 0x00FFFFFF) | 0x26000000);
+                tvTagChip.setBackgroundDrawable(tg);
+                tvTagChip.setTextColor(primaryColor);
+                tvTagChip.setText(tags[idx]);
+                tvTagChip.setVisibility(View.VISIBLE);
+            }
+            // תג "עודכן (היה ..)" / "חדש" - זהב/ענבר
+            ChangeTracker.EntryChange ch = changes[idx];
+            if (ch != null) {
+                GradientDrawable cg = new GradientDrawable();
+                cg.setCornerRadius(10 * density);
+                cg.setColor(amberBg);
+                tvChangedChip.setBackgroundDrawable(cg);
+                tvChangedChip.setTextColor(amberFg);
+                if (ChangeTracker.TYPE_ADDED.equals(ch.type)) {
+                    tvChangedChip.setText(R.string.data_added_badge);
+                } else if (ch.oldTime != null) {
+                    tvChangedChip.setText(getString(R.string.data_changed_from, ch.oldTime));
+                } else {
+                    tvChangedChip.setText(R.string.data_changed_badge);
+                }
+                tvChangedChip.setVisibility(View.VISIBLE);
+            }
+            // כוכב מועדף - נלחץ בנפרד מהשורה
+            tvStar.setText(favFlags[idx] ? "★" : "☆");
+            tvStar.setTextColor(favFlags[idx] ? amberStar() : secondaryTextColor);
+            tvStar.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) { toggleFavorite(entry); }
+            });
+            // מכשירי מקשים: לחיצה ארוכה על השורה מחליפה מועדף
+            row.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override public boolean onLongClick(View v) { toggleFavorite(entry); return true; }
+            });
             View bar = row.findViewById(R.id.vBar);
             TextView badge = (TextView) row.findViewById(R.id.tvBadge);
             TextView tvName = (TextView) row.findViewById(R.id.tvShulName);
@@ -595,6 +730,45 @@ public class MainActivity extends BaseActivity {
                 }
             });
         }
+    }
+
+    // ------------------------------------------------------------------ זהב/ענבר, מועדפים, באנר חג
+
+    /** ערכה כהה = רקע ראשי כהה (אין attr ייעודי לזה). */
+    private boolean isDarkTheme() {
+        int bg = resolveAttrColor(R.attr.colorBgMain);
+        double lum = 0.299 * Color.red(bg) + 0.587 * Color.green(bg) + 0.114 * Color.blue(bg);
+        return lum < 128;
+    }
+    private int amberBg() { return isDarkTheme() ? 0xFF4A3A0A : 0xFFFFE08A; }
+    private int amberFg() { return isDarkTheme() ? 0xFFFFD773 : 0xFF5C4300; }
+    private int amberStar() { return isDarkTheme() ? 0xFFFFC83D : 0xFFC77700; }
+
+    /** מחליף מצב מועדף של בית הכנסת, ומרענן את הרשימה (המועדפים מוצמדים לראש). */
+    private boolean toggleFavorite(MinyanEntry e) {
+        boolean now = FavoritesStore.toggle(this, e);
+        Toast.makeText(this, now ? R.string.ui_fav_added : R.string.ui_fav_removed, Toast.LENGTH_SHORT).show();
+        refresh();
+        return now;
+    }
+
+    /** באנר חג/ערב חג בראש המסך; "✕" מסתיר עד חצות. מתעדכן בכל refresh. */
+    private void updateHolidayBanner() {
+        Calendar now = AppClock.now();
+        String text = JewishHolidays.bannerText(this, now);
+        boolean dismissed = viewPrefs().getInt(KEY_HOLIDAY_DISMISSED, -1) == dateKey(now);
+        if (text == null || dismissed) {
+            holidayBanner.setVisibility(View.GONE);
+            return;
+        }
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(8 * getResources().getDisplayMetrics().density);
+        bg.setColor(amberBg());
+        holidayBanner.setBackgroundDrawable(bg);
+        tvHolidayText.setTextColor(amberFg());
+        ((TextView) findViewById(R.id.btnHolidayDismiss)).setTextColor(amberFg());
+        if (!text.contentEquals(tvHolidayText.getText())) tvHolidayText.setText(text);
+        holidayBanner.setVisibility(View.VISIBLE);
     }
 
     // ------------------------------------------------------------------ תג הזמן שנותר
@@ -746,8 +920,8 @@ public class MainActivity extends BaseActivity {
     }
 
     private String nearPrayerType(Calendar now, int nowMinutes) {
-        int chatzot = 12 * 60;
-        int shkia = 18 * 60;
+        int chatzot = PrayerFilter.DEFAULT_HALF_DAY;
+        int shkia = PrayerFilter.DEFAULT_SUNSET;
         LocationPrefs.Coords c = LocationPrefs.getEffectiveCoords(this);
         if (c != null) {
             SunTimes.Zmanim z = SunTimes.computeZmanim(c.lat, c.lon, now);
@@ -756,9 +930,7 @@ public class MainActivity extends BaseActivity {
                 shkia = z.shkiatHachama;
             }
         }
-        if (nowMinutes < chatzot) return "shacharit";
-        if (nowMinutes < shkia) return "mincha";
-        return "arvit";
+        return PrayerFilter.nearestType(nowMinutes, chatzot, shkia);
     }
 
     // ------------------------------------------------------------------ גיליון תחתון למניין
@@ -777,6 +949,27 @@ public class MainActivity extends BaseActivity {
             }
         } catch (Exception ignored) { }
         return "";
+    }
+
+    /** בית הכנסת של הרשומה עם קואורדינטות תקינות (לניווט), או null (קובץ אישי / אין קואורדינטות). */
+    private MinyanDataStore.ShulInfo lookupShulWithCoords(MinyanEntry entry) {
+        try {
+            boolean byId = entry.shulId.length() > 0;
+            for (MinyanDataStore.ShulInfo si : MinyanDataStore.listAllNational(this)) {
+                boolean match = byId ? si.id.equals(entry.shulId) : si.name.equals(entry.shulName);
+                if (!match) continue;
+                if (Double.isNaN(si.lat) || Double.isNaN(si.lon) || (si.lat == 0 && si.lon == 0)) return null;
+                return si;
+            }
+        } catch (Exception ignored) { }
+        return null;
+    }
+
+    private String prayerName(String type) {
+        if ("shacharit".equals(type)) return getString(R.string.prayer_shacharit);
+        if ("mincha".equals(type)) return getString(R.string.prayer_mincha);
+        if ("arvit".equals(type)) return getString(R.string.prayer_arvit);
+        return type;
     }
 
     private void showMinyanSheet(final MinyanEntry clicked) {
@@ -840,7 +1033,23 @@ public class MainActivity extends BaseActivity {
             if (!e.sameShul(clicked)) continue;
             String nusach = e.nusach.length() > 0 ? " | " + e.nusach : "";
             TextView line = new TextView(this);
-            line.setText(e.timeLabel() + " | " + e.prayerLabel(this) + nusach);
+            android.text.SpannableStringBuilder lsb = new android.text.SpannableStringBuilder(
+                    e.timeLabel() + " | " + e.prayerLabel(this) + nusach);
+            String tagText = SpecialTags.tagLabel(this, e);
+            if (tagText != null) lsb.append("  [").append(tagText).append("]");
+            ChangeTracker.EntryChange ec = ChangeTracker.getChangeFor(this, e);
+            if (ec != null) {
+                String badge = ChangeTracker.TYPE_ADDED.equals(ec.type) ? getString(R.string.data_added_badge)
+                        : (ec.oldTime != null ? getString(R.string.data_changed_from, ec.oldTime)
+                        : getString(R.string.data_changed_badge));
+                int st = lsb.length() + 2;
+                lsb.append("  ").append(badge);
+                lsb.setSpan(new android.text.style.ForegroundColorSpan(amberStar()), st, lsb.length(),
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                lsb.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), st, lsb.length(),
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            line.setText(lsb);
             line.setTextSize(15);
             line.setPadding(0, Dialogs.dp(this, 3), 0, Dialogs.dp(this, 3));
             boolean isNext = e == nextOfShul;
@@ -849,9 +1058,86 @@ public class MainActivity extends BaseActivity {
             box.addView(line);
         }
 
+        // מניינים שבוטלו לאחרונה (לא מופיעים ברשימה) - שורה מחוצה "בוטל"
+        if (clicked.shulId.length() > 0) {
+            String sheetDayType = MinyanDataStore.dayTypeForDayOfWeek(selectedDayOfWeek);
+            for (ChangeTracker.Change rc : ChangeTracker.getRemovedFor(this, clicked.shulId)) {
+                if (!sheetDayType.equals(rc.dayType())) continue;
+                for (String tm : rc.oldTimes.split(",")) {
+                    if (tm.trim().length() == 0) continue;
+                    TextView rl = new TextView(this);
+                    android.text.SpannableString rs = new android.text.SpannableString(
+                            getString(R.string.ui_removed_line, tm.trim(), prayerName(rc.prayerType())));
+                    rs.setSpan(new android.text.style.StrikethroughSpan(), 0, rs.length(),
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    rl.setText(rs);
+                    rl.setTextSize(15);
+                    rl.setTextColor(secondary);
+                    rl.setPadding(0, Dialogs.dp(this, 3), 0, Dialogs.dp(this, 3));
+                    box.addView(rl);
+                }
+            }
+        }
+
+        // ניווט: שורת בורר מוצא + כפתור "נווט" (רק כשיש קואורדינטות לבית הכנסת)
+        final MinyanDataStore.ShulInfo navShul = lookupShulWithCoords(clicked);
+        if (navShul != null) {
+            LinearLayout navRow = new LinearLayout(this);
+            navRow.setOrientation(LinearLayout.HORIZONTAL);
+            navRow.setGravity(Gravity.CENTER_VERTICAL);
+            navRow.setPadding(0, Dialogs.dp(this, 12), 0, 0);
+            final TextView originRow = new TextView(this);
+            originRow.setText(NavigationHelper.getOriginRowText(this));
+            originRow.setTextColor(primary);
+            originRow.setTextSize(14);
+            originRow.setFocusable(true);
+            originRow.setClickable(true);
+            originRow.setBackgroundResource(R.drawable.list_selector_file); // חיווי פוקוס ל-DPAD
+            originRow.setPadding(Dialogs.dp(this, 8), Dialogs.dp(this, 10), Dialogs.dp(this, 8), Dialogs.dp(this, 10));
+            originRow.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    NavigationHelper.showOriginChooser(MainActivity.this, new Runnable() {
+                        @Override public void run() { originRow.setText(NavigationHelper.getOriginRowText(MainActivity.this)); }
+                    });
+                }
+            });
+            navRow.addView(originRow, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            Button bNav = Dialogs.button(this, getString(R.string.ui_btn_navigate), true);
+            bNav.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    NavigationHelper.start(MainActivity.this, navShul.lat, navShul.lon, clicked.shulName);
+                }
+            });
+            bNav.setOnLongClickListener(new View.OnLongClickListener() {
+                @Override public boolean onLongClick(View v) {
+                    NavigationHelper.showAppChooser(MainActivity.this, null);
+                    return true;
+                }
+            });
+            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            nlp.setMargins(Dialogs.dp(this, 6), 0, 0, 0);
+            navRow.addView(bNav, nlp);
+            box.addView(navRow);
+        }
+
+        // הוספה/הסרה ממועדפים (גם למכשירי מקשים בלי כוכב נגיש)
+        final Button bFav = Dialogs.button(this, getString(FavoritesStore.isFavorite(this, clicked)
+                ? R.string.ui_fav_remove : R.string.ui_fav_add), false);
+        bFav.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                boolean nowFav = toggleFavorite(clicked);
+                bFav.setText(nowFav ? R.string.ui_fav_remove : R.string.ui_fav_add);
+            }
+        });
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        flp.setMargins(0, Dialogs.dp(this, 10), 0, 0);
+        box.addView(bFav, flp);
+
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);
-        buttons.setPadding(0, Dialogs.dp(this, 14), 0, 0);
+        buttons.setPadding(0, Dialogs.dp(this, 8), 0, 0);
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         blp.setMargins(Dialogs.dp(this, 4), 0, Dialogs.dp(this, 4), 0);
         Button bRemind = null;

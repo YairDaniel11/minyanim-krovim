@@ -115,19 +115,47 @@ public class AlarmScheduler {
 
     /**
      * תזכורת חד-פעמית ("צא מהבית") עם התראה. realMillis = זמן אמיתי לפי שעון המכשיר
-     * (במצב שעון ידני יש להמיר מראש). לא שורדת אתחול מחדש של המכשיר.
+     * (במצב שעון ידני יש להמיר מראש). נשמרת ב-ReminderStore ומתוזמנת מחדש
+     * ב-BootReceiver אחרי אתחול/עדכון.
      */
     public static void scheduleReminder(Context context, int requestCode, long realMillis,
                                         String title, String text) {
+        ReminderStore.put(context, requestCode, realMillis, title, text);
+        setReminderAlarm(context, requestCode, realMillis, title, text);
+    }
+
+    /** מתזמן רק את ה-alarm (בלי לגעת באחסון) - משמש גם את ReminderStore.rescheduleAll. */
+    static void setReminderAlarm(Context context, int requestCode, long realMillis,
+                                 String title, String text) {
         AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         Intent intent = new Intent(context, AlarmReceiver.class);
         intent.putExtra(AlarmReceiver.EXTRA_REMINDER_ID, requestCode);
-        intent.putExtra(AlarmReceiver.EXTRA_REMINDER_TITLE, title);
+        intent.putExtra(AlarmReceiver.EXTRA_REMINDER_TITLE, title == null ? "" : title);
         intent.putExtra(AlarmReceiver.EXTRA_REMINDER_TEXT, text);
+        setAt(context, am, realMillis, PendingIntent.getBroadcast(context, requestCode, intent, reminderFlags()));
+    }
+
+    private static int reminderFlags() {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
-        setAt(context, am, realMillis, PendingIntent.getBroadcast(context, requestCode, intent, flags));
+        return flags;
+    }
+
+    /** מבטל תזכורת חד-פעמית (alarm + אחסון). לשימוש עתידי במסך ניהול תזכורות. */
+    public static void cancelReminder(Context context, int requestCode) {
+        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (am != null) {
+            // PendingIntent מזוהה לפי requestCode + component; ה-extras לא משפיעים על ההתאמה
+            Intent intent = new Intent(context, AlarmReceiver.class);
+            am.cancel(PendingIntent.getBroadcast(context, requestCode, intent, reminderFlags()));
+        }
+        ReminderStore.remove(context, requestCode);
+    }
+
+    /** רשימת התזכורות הפעילות (עתידיות), ממוינת לפי זמן. */
+    public static java.util.List<ReminderStore.Reminder> listReminders(Context context) {
+        return ReminderStore.listActive(context);
     }
 
     public static void cancel(Context context, String type) {

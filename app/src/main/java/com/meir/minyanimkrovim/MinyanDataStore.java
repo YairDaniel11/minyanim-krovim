@@ -247,6 +247,8 @@ public class MinyanDataStore {
             out.close();
         }
         invalidateCache();
+        // מעקב שינויים (תג "עודכן"): משווה ל-snapshot הקודם; לעולם לא מפיל את השמירה
+        ChangeTracker.onNationalSaved(context, root);
         return true;
     }
 
@@ -535,7 +537,7 @@ public class MinyanDataStore {
         return fallback;
     }
 
-    private static class TimeResolution {
+    static class TimeResolution {
         final int minutes;   // -1 אם לא ניתן לפענח/לחשב
         final String autoNote; // תיאור אוטומטי (רק לזמנים יחסיים לשקיעה/נץ), אפשר null
 
@@ -546,7 +548,7 @@ public class MinyanDataStore {
     }
 
     /** מפענח ערך זמן בודד - שעה קבועה "HH:mm" או ביטוי יחסי לשקיעה/נץ. */
-    private static TimeResolution resolveTime(String raw, SunTimes.Result sun) {
+    static TimeResolution resolveTime(String raw, SunTimes.Result sun) {
         int fixed = parseTimeToMinutes(raw);
         if (fixed >= 0) return new TimeResolution(fixed, null);
 

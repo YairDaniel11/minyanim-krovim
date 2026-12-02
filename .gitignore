@@ -7,3 +7,6 @@ local.properties
 *.keystore
 *.jks
 signing-info.txt
+
+# סביבות עבודה זמניות של Claude Code
+.claude/

@@ -33,6 +33,8 @@ public class BootReceiver extends BroadcastReceiver {
                 try {
                     AppClock.init(app);
                     AlarmScheduler.rescheduleAllFromPrefs(app);
+                    // תזכורות "צא מהבית": עתידיות מתוזמנות מחדש; איחור עד 10 דקות נורה מיד, מעבר לכך מדלגים
+                    ReminderStore.rescheduleAll(app);
                     // הווידג'ט מטפל בעצמו ב-TIME_SET/TIMEZONE_CHANGED (בלי לולאה) - כאן רק אחרי אתחול/עדכון
                     if (full || exactPermChange) MinyanWidgetProvider.reschedule(app);
                 } catch (Exception ignored) {

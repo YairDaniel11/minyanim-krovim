@@ -57,3 +57,10 @@ android {
         }
     }
 }
+
+dependencies {
+    // בדיקות יחידה (JVM מקומי, בלי Android): ./gradlew testDebugUnitTest
+    // הבדיקות מכסות רק לוגיקה טהורה, ולכן אין צורך ב-org.json או ב-returnDefaultValues
+    // (האחרון היה מסתיר קריאות שגויות ל-API של אנדרואיד כאפסים).
+    testImplementation 'junit:junit:4.13.2'
+}

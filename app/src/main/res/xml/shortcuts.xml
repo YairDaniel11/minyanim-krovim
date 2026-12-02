@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- קיצור סטטי באייקון האפליקציה (API 25+). ב-API נמוך המערכת מתעלמת מהקובץ. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="next_minyan"
+        android:enabled="true"
+        android:icon="@android:drawable/ic_menu_my_calendar"
+        android:shortcutShortLabel="@string/backup_shortcut_short"
+        android:shortcutLongLabel="@string/backup_shortcut_long">
+        <intent
+            android:action="com.meir.minyanimkrovim.action.NEXT_MINYAN"
+            android:targetPackage="com.meir.minyanimkrovim"
+            android:targetClass="com.meir.minyanimkrovim.MainActivity" />
+    </shortcut>
+</shortcuts>
