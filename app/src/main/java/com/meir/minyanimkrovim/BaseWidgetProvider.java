@@ -148,7 +148,14 @@ public abstract class BaseWidgetProvider extends AppWidgetProvider {
         // אותה לוגיקה כמו MainActivity.refresh (אבל עם AppClock)
         Calendar now = AppClock.now();
         int nowMinutes = MinyanDataStore.currentMinutesOfDay(now);
-        List<MinyanEntry> all = MinyanDataStore.loadAll(ctx);
+        List<MinyanEntry> all;
+        try {
+            all = MinyanDataStore.loadAll(ctx);
+        } catch (Exception e) {
+            // קובץ פגום/לא נקרא - מציגים "אין נתונים" ולא קורסים
+            rv.setTextViewText(R.id.widget_minyan, ctx.getString(R.string.widget_empty_no_data));
+            return -1;
+        }
         List<MinyanEntry> today = MinyanDataStore.filterAndSortForToday(all,
                 MinyanDataStore.dayTypeForDayOfWeek(now.get(Calendar.DAY_OF_WEEK)));
         MinyanEntry next = MinyanDataStore.findNext(today, nowMinutes);
