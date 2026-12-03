@@ -26,7 +26,7 @@ final class WalkGraphStore {
             String[] files = c.getAssets().list(DIR);
             if (files != null) {
                 for (String f : files) {
-                    if (!f.endsWith(".bin.gz")) continue;
+                    if (!f.endsWith(".wg")) continue;
                     InputStream in = c.getAssets().open(DIR + "/" + f);
                     try {
                         loaded.add(WalkGraph.load(in));
