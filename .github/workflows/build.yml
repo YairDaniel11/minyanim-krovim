@@ -43,7 +43,7 @@ jobs:
       - name: Bump version (versionCode/versionName)
         run: |
           sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" app/build.gradle
-          sed -i "s/versionName \"[^\"]*\"/versionName \"1.${{ github.run_number }}\"/" app/build.gradle
+          sed -i "s/versionName \"[^\"]*\"/versionName \"1.$(( ${{ github.run_number }} - 31 ))\"/" app/build.gradle
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew

@@ -408,8 +408,10 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
         double km = MinyanDataStore.distanceKm(originLat, originLon, destLat, destLon);
         int mins = (int) Math.ceil(km * DETOUR / WALK_KMH * 60.0);
         if (km > 5.0 || mins > 60) {
-            Dialogs.confirm(this, getString(R.string.nav_dir_far_title),
-                    getString(R.string.nav_dir_far_yes), getString(R.string.geo_cancel),
+            int msg = (km > 5.0 && mins > 60) ? R.string.nav_dir_far_both
+                    : (km > 5.0 ? R.string.nav_dir_far_km : R.string.nav_dir_far_time);
+            Dialogs.confirm(this, getString(msg),
+                    getString(R.string.btn_ok), getString(R.string.geo_cancel),
                     new Runnable() { @Override public void run() { startLoadSteps(); } });
             return;
         }

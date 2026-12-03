@@ -133,6 +133,9 @@
                 android:layout_marginEnd="6dp"
                 android:inputType="numberDecimal|numberSigned"
                 android:hint="@string/zmanim_lat_hint"
+                android:textSize="14sp"
+                android:singleLine="true"
+                android:ellipsize="end"
                 android:textColor="?attr/colorTextMain"
                 android:textColorHint="?attr/colorTextSecondary" />
 
@@ -143,6 +146,9 @@
                 android:layout_weight="1"
                 android:inputType="numberDecimal|numberSigned"
                 android:hint="@string/zmanim_lon_hint"
+                android:textSize="14sp"
+                android:singleLine="true"
+                android:ellipsize="end"
                 android:textColor="?attr/colorTextMain"
                 android:textColorHint="?attr/colorTextSecondary" />
         </LinearLayout>

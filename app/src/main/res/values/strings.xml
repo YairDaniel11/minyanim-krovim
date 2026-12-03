@@ -449,8 +449,9 @@
     <string name="backup_err_space">אין מספיק מקום פנוי באחסון.</string>
     <string name="backup_err_generic">לא ניתן לשמור את הקובץ במיקום שנבחר.</string>
     <string name="geo_load_more">טען עוד ערים (%1$d)…</string>
-    <string name="nav_dir_far_title">היעד במרחק של מעל 5 ק"מ (מעל שעה של הליכה). האם עדיין מעוניינים בהוראות הליכה?</string>
-    <string name="nav_dir_far_yes">כן, הצג הוראות</string>
+    <string name="nav_dir_far_km">היעד במרחק של מעל 5 ק"מ. האם עדיין מעוניינים בהוראות הליכה?</string>
+    <string name="nav_dir_far_time">זמן ההליכה המשוער הוא מעל שעה. האם עדיין מעוניינים בהוראות הליכה?</string>
+    <string name="nav_dir_far_both">היעד במרחק של מעל 5 ק"מ, וזמן ההליכה המשוער הוא מעל שעה. האם עדיין מעוניינים בהוראות הליכה?</string>
     <string name="alarms_title">התראות</string>
     <string name="settings_net_online">יש חיבור לאינטרנט (בדיקת עדכונים, הוראות הליכה מהרשת וחיפוש כתובת ברשת)</string>
     <string name="net_off_steps">הגדרת האינטרנט כבויה, ולכן לא נטענו הוראות מהרשת. אפשר להפעיל אותה בהגדרות</string>
