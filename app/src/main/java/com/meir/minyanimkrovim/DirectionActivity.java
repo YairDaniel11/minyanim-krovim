@@ -286,7 +286,10 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
         tvDistance.setText(dist);
         int minutes = (int) Math.ceil(km * DETOUR / WALK_KMH * 60.0);
         if (minutes < 1) minutes = 1;
-        tvWalk.setText(getString(R.string.ui_dir_walk_big, minutes));
+        if (minutes <= 90) tvWalk.setText(getString(R.string.ui_dir_walk_big, minutes));
+        else if (minutes < 48 * 60) tvWalk.setText(getString(R.string.ui_dir_walk_hours,
+                String.format(Locale.US, "%.1f", minutes / 60.0)));
+        else tvWalk.setText(getString(R.string.ui_dir_walk_days, (int) Math.round(minutes / 1440.0)));
         plan.setTarget(bearing, dist);
         tvStatus.setText("");
         btnSteps.setText(offlineAvailable() ? R.string.walk_btn_offline : R.string.nav_dir_steps_btn);
@@ -317,7 +320,9 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
             if (r >= 100) r = Math.round(r / 10f) * 10;
             return getString(R.string.nav_dir_m, r);
         }
-        return getString(R.string.nav_dir_km, String.format(Locale.US, "%.1f", km));
+        // מרחקים גדולים: בלי ספרה עשרונית ועם פסיק אלפים (9,445 ק"מ)
+        return getString(R.string.nav_dir_km, km >= 100
+                ? String.format(Locale.US, "%,.0f", km) : String.format(Locale.US, "%.1f", km));
     }
 
     /** כיוון התחלתי (0..360, 0=צפון) מנקודה לנקודה. */
