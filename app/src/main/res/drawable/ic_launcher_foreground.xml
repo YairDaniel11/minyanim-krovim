@@ -7,8 +7,8 @@
         <path android:fillColor="#FFFFFF"
             android:pathData="M54,14c-18,0 -30,13 -30,30c0,22 30,50 30,50s30,-28 30,-50c0,-17 -12,-30 -30,-30z" />
         <path android:fillColor="#0F7C86"
-            android:pathData="M54,26a18,18 0 1,0 0.001,0z" />
-        <path android:strokeColor="#FFFFFF" android:strokeWidth="4.5" android:strokeLineCap="round"
-            android:strokeLineJoin="round" android:pathData="M54,32v13l9,6" />
+            android:pathData="M54,24.5a19.5,19.5 0 1,0 0.001,0z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="7.5" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:pathData="M54,31v14l10,7" />
     </group>
 </vector>
