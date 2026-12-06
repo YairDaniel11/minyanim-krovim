@@ -71,7 +71,8 @@
 - **מסלול:** A* (`WalkRouter`) עם הצמדת המוצא והיעד לקשת הקרובה; מדרגות יקרות פי 1.4, כבישים ראשיים פי 1.15.
 - **הוראות:** `WalkInstructions` מאחד קטעים לפי שם רחוב, מחשב זוויות פנייה, מעברי חצייה ומדרגות; הניסוח ב-`strings.xml` (`walk_*`).
 - **פורמט:** קובץ `.wg` לכל אזור/אריח (מתועד בראש `tools/walkgraph_common.py`); מוסיפים קובץ לתיקיית `assets/walkgraph` בלי לשנות קוד.
-- **יצירה מחדש:** אריחי הארץ: `python tools/build_walk_country.py` (Overpass, בקצב מנומס; אפשר להפסיק ולהמשיך; `--only 13_2` לאריח אחד).
+- **אריחי הארץ נבנים ב-CI:** `build.yml` מוריד את קובץ הארץ מ-Geofabrik ומריץ `tools/build_walk_pbf.py` (עם cache; הקבצים `il_*.wg` לא במאגר). גרפי הערים כן במאגר.
+- **יצירה מחדש (מקומית):** אריחי הארץ: `python tools/build_walk_pbf.py --pbf il.osm.pbf` (מומלץ; דורש `pip install osmium`) או `tools/build_walk_country.py` (Overpass, איטי ולא יציב; אפשר להפסיק ולהמשיך; `--only 13_2` לאריח אחד).
   עיר/אזור בודד: `python tools/build_walk_graph.py --region NAME --bbox דרום,מערב,צפון,מזרח`. אימות מסלול ייחוס: `python tools/test_walk_graph.py`.
 - **רישיון:** ‏© תורמי OpenStreetMap, [ODbL](https://opendatacommons.org/licenses/odbl/); הקרדיט באפליקציה בהגדרות ("אודות ומקורות").
 

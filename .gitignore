@@ -14,3 +14,6 @@ signing-info.txt
 # עותקים להעלאה לפורום (לא חלק מהאפליקציה)
 *.htm
 minyanim-krovim-icon-180.png
+
+# אריחי הליכה לכל הארץ - נבנים ב-CI (ראו build.yml), לא נשמרים במאגר
+app/src/main/assets/walkgraph/il_*.wg

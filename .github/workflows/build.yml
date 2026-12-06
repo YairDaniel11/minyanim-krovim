@@ -45,6 +45,31 @@ jobs:
           sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" app/build.gradle
           sed -i "s/versionName \"[^\"]*\"/versionName \"1.$(( ${{ github.run_number }} - 31 ))\"/" app/build.gradle
 
+      # אריחי הוראות הליכה אופליין לכל הארץ (il_*.wg, כ-15MB) לא נשמרים במאגר: נבנים כאן מקובץ הארץ של Geofabrik
+      # (OpenStreetMap, ODbL) ונשמרים ב-cache, כך שהבנייה הארוכה מתבצעת רק כשהכלים משתנים.
+      # גרפי הערים (bneibrak.wg ועוד) כן במאגר, ולכן גם אם השלב נכשל ההוראות עובדות בערים.
+      - name: Cache walk-graph tiles
+        id: tiles-cache
+        uses: actions/cache@v4
+        with:
+          path: app/src/main/assets/walkgraph/il_*.wg
+          key: walk-tiles-v1-${{ hashFiles('tools/build_walk_pbf.py', 'tools/build_walk_graph.py', 'tools/build_walk_country.py', 'tools/walkgraph_common.py', 'tools/addrdb_common.py') }}
+
+      - name: Build walk-graph tiles for all of Israel
+        if: steps.tiles-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: |
+          python3 -m pip install --quiet osmium
+          curl -fL --retry 5 --retry-delay 10 -o "$RUNNER_TEMP/il.osm.pbf" https://download.geofabrik.de/asia/israel-and-palestine-latest.osm.pbf
+          python3 -I tools/build_walk_pbf.py --pbf "$RUNNER_TEMP/il.osm.pbf"
+          rm -f "$RUNNER_TEMP/il.osm.pbf"
+
+      - name: Report walk-graph tiles
+        run: |
+          n=$(ls app/src/main/assets/walkgraph/il_*.wg 2>/dev/null | wc -l)
+          echo "walk-graph tiles: $n"
+          if [ "$n" -lt 50 ]; then echo "::warning::רק $n אריחי הליכה נבנו - הוראות אופליין מחוץ לערים הגדולות לא יהיו זמינות בגרסה זו"; fi
+
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
