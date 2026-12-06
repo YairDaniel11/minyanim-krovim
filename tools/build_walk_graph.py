@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 בונה גרף הליכה אופליין לאזור (כרגע: בני ברק) מנתוני OpenStreetMap (ODbL) ושומר ב-
-app/src/main/assets/walkgraph/<region>.bin.gz  (פורמט ב-walkgraph_common.py).
+app/src/main/assets/walkgraph/<region>.wg  (פורמט ב-walkgraph_common.py).
 
 שימוש:
   python build_walk_graph.py                       # בני ברק, משיכה מ-Overpass (בקשה קטנה אחת)
@@ -277,7 +277,7 @@ def main():
         osm = fetch(bbox, a.save_osm)
     nodes, edges = build(osm, bbox)
     os.makedirs(a.out, exist_ok=True)
-    path = os.path.join(a.out, a.region + '.bin.gz')
+    path = os.path.join(a.out, a.region + '.wg')
     bb = [int(round(v / UNIT)) for v in (bbox[0], bbox[1], bbox[2], bbox[3])]
     raw = wc.write_graph(path, a.region, bb, nodes, edges)
     print('wrote %s: %d bytes gz (%d raw), %d nodes, %d edges' % (

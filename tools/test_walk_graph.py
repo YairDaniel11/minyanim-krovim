@@ -17,7 +17,7 @@ import walkgraph_common as wc  # noqa: E402
 from addrdb_common import hav  # noqa: E402
 
 ROOT = os.path.join(HERE, '..')
-GRAPH = os.path.join(ROOT, 'app', 'src', 'main', 'assets', 'walkgraph', 'bneibrak.bin.gz')
+GRAPH = os.path.join(ROOT, 'app', 'src', 'main', 'assets', 'walkgraph', 'bneibrak.wg')
 FIXTURE = os.path.join(ROOT, 'app', 'src', 'test', 'resources', 'walkgraph', 'test.bin.gz')
 
 ORIGIN = (32.08982, 34.82633)   # רבי עקיבא 17, בני ברק
