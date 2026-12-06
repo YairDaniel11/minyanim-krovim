@@ -61,7 +61,7 @@ jobs:
         run: |
           python3 -m pip install --quiet osmium
           curl -fL --retry 5 --retry-delay 10 -o "$RUNNER_TEMP/il.osm.pbf" https://download.geofabrik.de/asia/israel-and-palestine-latest.osm.pbf
-          python3 -I tools/build_walk_pbf.py --pbf "$RUNNER_TEMP/il.osm.pbf"
+          python3 tools/build_walk_pbf.py --pbf "$RUNNER_TEMP/il.osm.pbf"
           rm -f "$RUNNER_TEMP/il.osm.pbf"
 
       - name: Report walk-graph tiles
