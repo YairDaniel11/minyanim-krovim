@@ -14,6 +14,7 @@ import argparse
 import json
 import math
 import os
+import random
 import sys
 import time
 import urllib.parse
@@ -53,8 +54,9 @@ def query(bbox):
 def fetch(bbox, cache):
     q = query(bbox)
     last = None
-    for attempt in range(6):
-        url = OVERPASS[attempt % len(OVERPASS)]
+    start = random.randrange(len(OVERPASS))
+    for attempt in range(8):
+        url = OVERPASS[(start + attempt) % len(OVERPASS)]
         try:
             req = urllib.request.Request(url, data=urllib.parse.urlencode({'data': q}).encode(),
                                          headers={'User-Agent': 'MinyanimKrovim-walkgraph-build/1.0'})
@@ -144,7 +146,8 @@ def simplify(pts, tol_m):
     return [p for p, k in zip(pts, keep) if k]
 
 
-def build(osm, bbox):
+def build(osm, bbox, min_comp=0):
+    """min_comp=0: רק הרכיב הקשיר הגדול ביותר (ערים); אחרת - כל רכיב עם לפחות min_comp צמתים (אריחי הארץ)."""
     nodes = {}
     ways = []
     for el in osm['elements']:
@@ -245,8 +248,13 @@ def build(osm, bbox):
     sizes = {}
     for i in range(len(glist)):
         sizes[find(i)] = sizes.get(find(i), 0) + 1
+    if not sizes:
+        return [], []
     big = max(sizes, key=sizes.get)
-    keep = [i for i in range(len(glist)) if find(i) == big]
+    if min_comp > 0:
+        keep = [i for i in range(len(glist)) if sizes[find(i)] >= min_comp or find(i) == big]
+    else:
+        keep = [i for i in range(len(glist)) if find(i) == big]
     # מיון הצמתים לפי lat (דחיסה טובה יותר), מיפוי מחדש
     keep.sort(key=lambda i: (glist[i][0], glist[i][1]))
     remap = {old: new for new, old in enumerate(keep)}
@@ -257,7 +265,7 @@ def build(osm, bbox):
             e = dict(e)
             e['a'], e['b'] = remap[e['a']], remap[e['b']]
             edges_out.append(e)
-    print('Largest component: %d nodes, %d edges' % (len(nodes_out), len(edges_out)))
+    print('Kept components: %d nodes, %d edges' % (len(nodes_out), len(edges_out)))
     return nodes_out, edges_out
 
 

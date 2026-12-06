@@ -68,6 +68,19 @@ public class WalkRoutingTest {
 
     // ------------------------------------------------------------------ WalkGraph
 
+    /** קריאת הכותרת בלבד (בחירת קובץ בלי לטעון גרף) מחזירה את אותם גבולות כמו הטעינה המלאה. */
+    @Test
+    public void readBounds_matchesFullLoad() throws IOException {
+        InputStream in = WalkRoutingTest.class.getResourceAsStream("/walkgraph/test.bin.gz");
+        assertNotNull("fixture חסר", in);
+        double[] b = WalkGraph.readBounds(in);
+        assertEquals(g.minLat, b[0], 1e-9);
+        assertEquals(g.minLon, b[1], 1e-9);
+        assertEquals(g.maxLat, b[2], 1e-9);
+        assertEquals(g.maxLon, b[3], 1e-9);
+        assertTrue(g.area() > 0);
+    }
+
     @Test
     public void load_counts() {
         assertEquals("test", g.region);

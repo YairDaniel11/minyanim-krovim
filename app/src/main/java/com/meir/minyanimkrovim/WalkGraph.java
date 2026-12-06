@@ -52,6 +52,33 @@ final class WalkGraph {
 
     // ------------------------------------------------------------------ קריאה
 
+    /**
+     * קורא רק את הכותרת (קורא כמה מאות בתים ראשונים מהקובץ הדחוס) ומחזיר את גבולות האזור:
+     * {minLat, minLon, maxLat, maxLon} במעלות. מאפשר לבחור קובץ בלי לטעון את כל הגרף.
+     */
+    static double[] readBounds(InputStream gz) throws IOException {
+        InputStream in = new GZIPInputStream(new BufferedInputStream(gz, 1 << 12));
+        byte[] head = new byte[256];
+        int got = 0, n;
+        while (got < head.length && (n = in.read(head, got, head.length - got)) > 0) got += n;
+        in.close();
+        byte[] d = new byte[got];
+        System.arraycopy(head, 0, d, 0, got);
+        if (d.length < 4 || d[0] != 'W' || d[1] != 'G') throw new IOException("walkgraph: bad magic");
+        if (d[2] != 1) throw new IOException("walkgraph: unsupported version " + d[2]);
+        R r = new R(d, 4);
+        r.str();
+        r.zz();
+        r.zz();
+        double minLat = r.zz() * UNIT, minLon = r.zz() * UNIT, maxLat = r.zz() * UNIT, maxLon = r.zz() * UNIT;
+        return new double[]{minLat, minLon, maxLat, maxLon};
+    }
+
+    /** שטח תיבת הגבולות (מעלות רבועות) - לבחירת הגרף ההדוק ביותר כשכמה גרפים חופפים. */
+    double area() {
+        return (maxLat - minLat) * (maxLon - minLon);
+    }
+
     static WalkGraph load(InputStream gz) throws IOException {
         InputStream in = new GZIPInputStream(new BufferedInputStream(gz, 1 << 15));
         ByteArrayOutputStream bo = new ByteArrayOutputStream(1 << 16);

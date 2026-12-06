@@ -151,10 +151,11 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
             @Override public void run() {
                 WalkGraph g = null;
                 try {
-                    // בודקים מול היעד בלבד (המוצא עשוי להשתנות); ההתאמה למוצא נבדקת ב-offlineAvailable()
-                    for (WalkGraph c : WalkGraphStore.all(DirectionActivity.this)) {
-                        if (c.contains(destLat, destLon)) { g = c; break; }
+                    // אם המוצא כבר ידוע - גרף שמכסה את שתי הנקודות; אחרת לפי היעד בלבד (ההתאמה נבדקת ב-offlineAvailable())
+                    if (!Double.isNaN(originLat)) {
+                        g = WalkGraphStore.forPoints(DirectionActivity.this, originLat, originLon, destLat, destLon);
                     }
+                    if (g == null) g = WalkGraphStore.forPoint(DirectionActivity.this, destLat, destLon);
                 } catch (Throwable ignored) { }
                 walkGraph = g;
                 handler.post(new Runnable() {
@@ -440,9 +441,7 @@ public class DirectionActivity extends BaseActivity implements SensorEventListen
                 WalkGraph g = null;
                 String why = null;
                 try {
-                    for (WalkGraph c : WalkGraphStore.all(DirectionActivity.this)) {
-                        if (c.contains(destLat, destLon) && c.contains(oLat, oLon)) { g = c; break; }
-                    }
+                    g = WalkGraphStore.forPoints(DirectionActivity.this, oLat, oLon, destLat, destLon);
                 } catch (Throwable t) {
                     why = getString(R.string.walk_load_failed, t.getClass().getSimpleName());
                 }
