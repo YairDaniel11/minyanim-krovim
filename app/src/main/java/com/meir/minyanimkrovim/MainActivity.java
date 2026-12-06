@@ -35,6 +35,8 @@ import java.util.Set;
 public class MainActivity extends BaseActivity {
 
     private static final int REQUEST_CODE_NOTIF_PERMISSION = 1002;
+    private static final int REQUEST_CODE_LOC_NEARBY = 1003;
+    private LocationHelper nearbyLocator;
     private static final long REFRESH_INTERVAL_MS = 30_000;
 
     /** מניין שכבר התחיל עדיין "רלוונטי" עד כמה דקות לאחר תחילתו, לפי סוג התפילה. */
@@ -191,6 +193,71 @@ public class MainActivity extends BaseActivity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (NavigationHelper.onPermissionResult(requestCode, grantResults)) return;
+        if (requestCode == REQUEST_CODE_LOC_NEARBY) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) showNearbyShuls();
+            else Toast.makeText(this, R.string.geo_gps_perm_denied, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** תפריט: בתי כנסת הקרובים למיקום הנוכחי של המכשיר; בחירה מפעילה ניווט אליהם. */
+    private void showNearbyShuls() {
+        if (!LocationHelper.hasSupport(this)) {
+            Toast.makeText(this, R.string.geo_gps_off, Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (!LocationHelper.hasPermission(this)) {
+            requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION,
+                    android.Manifest.permission.ACCESS_COARSE_LOCATION}, REQUEST_CODE_LOC_NEARBY);
+            return;
+        }
+        Toast.makeText(this, R.string.geo_gps_wait, Toast.LENGTH_LONG).show();
+        if (nearbyLocator == null) nearbyLocator = new LocationHelper(this);
+        nearbyLocator.locateOnce(new LocationHelper.Callback() {
+            @Override public void onFix(android.location.Location l) {
+                if (isGone()) return;
+                showNearbyList(l.getLatitude(), l.getLongitude());
+            }
+            @Override public void onError(int msgRes) {
+                if (isGone()) return;
+                Toast.makeText(MainActivity.this, msgRes, Toast.LENGTH_LONG).show();
+            }
+        }, 30000);
+    }
+
+    private void showNearbyList(double lat, double lon) {
+        List<MinyanDataStore.ShulInfo> all;
+        try {
+            all = MinyanDataStore.listAllNational(this);
+        } catch (Exception e) {
+            Toast.makeText(this, getString(R.string.label_load_error, e.getMessage()), Toast.LENGTH_LONG).show();
+            return;
+        }
+        for (MinyanDataStore.ShulInfo si : all) si.distanceKm = MinyanDataStore.distanceKm(lat, lon, si.lat, si.lon);
+        java.util.Collections.sort(all, new java.util.Comparator<MinyanDataStore.ShulInfo>() {
+            @Override public int compare(MinyanDataStore.ShulInfo a, MinyanDataStore.ShulInfo b) {
+                return Double.compare(a.distanceKm, b.distanceKm);
+            }
+        });
+        final List<MinyanDataStore.ShulInfo> top = new ArrayList<MinyanDataStore.ShulInfo>(
+                all.subList(0, Math.min(20, all.size())));
+        if (top.isEmpty()) {
+            Toast.makeText(this, R.string.nearby_none, Toast.LENGTH_LONG).show();
+            return;
+        }
+        CharSequence[] items = new CharSequence[top.size()];
+        for (int i = 0; i < items.length; i++) {
+            MinyanDataStore.ShulInfo si = top.get(i);
+            double km = si.distanceKm;
+            String d = km < 1 ? (Math.round(km * 100) * 10) + " מ'" : String.format(Locale.US, "%.1f ק\"מ", km);
+            items[i] = si.name + " - " + d;
+        }
+        dismissOpenDialog();
+        openDialog = Dialogs.list(this, getString(R.string.nearby_title), items, new Dialogs.OnChoose() {
+            @Override public void onChoose(int i) {
+                MinyanDataStore.ShulInfo si = top.get(i);
+                NavigationHelper.start(MainActivity.this, si.lat, si.lon, si.name);
+            }
+        });
     }
 
     private static int dateKey(Calendar c) {
@@ -225,12 +292,14 @@ public class MainActivity extends BaseActivity {
     // ---- תפריט (מקש התפריט / המקש הימני / שלוש נקודות) - במקום שורת כפתורים שתופסת מקום במסך ----
 
     private void showMainMenu() {
-        CharSequence[] items = {getString(R.string.btn_zmanim), getString(R.string.alarms_title), getString(R.string.btn_settings)};
+        CharSequence[] items = {getString(R.string.btn_zmanim), getString(R.string.menu_nearby_shuls),
+                getString(R.string.alarms_title), getString(R.string.btn_settings)};
         dismissOpenDialog();
         openDialog = Dialogs.list(this, getString(R.string.menu_more), items, new Dialogs.OnChoose() {
             @Override public void onChoose(int i) {
                 if (i == 0) startActivity(new Intent(MainActivity.this, ZmanimActivity.class));
-                else if (i == 1) startActivity(new Intent(MainActivity.this, AlarmsActivity.class));
+                else if (i == 1) showNearbyShuls();
+                else if (i == 2) startActivity(new Intent(MainActivity.this, AlarmsActivity.class));
                 else startActivity(new Intent(MainActivity.this, SettingsActivity.class));
             }
         });

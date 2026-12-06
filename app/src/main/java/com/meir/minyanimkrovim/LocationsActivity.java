@@ -500,7 +500,8 @@ public class LocationsActivity extends BaseActivity {
     private LinearLayout buttonRow(Dialog d, Button first, Button second) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        // גובה אחיד לשני הכפתורים (MATCH_PARENT בתוך שורה עוטפת = הגבוה מביניהם)
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
         lp.setMargins(Dialogs.dp(this, 4), Dialogs.dp(this, 10), Dialogs.dp(this, 4), 0);
         // המסך RTL: הילד הראשון מימין
         row.addView(first, lp);

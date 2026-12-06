@@ -192,6 +192,9 @@
     <string name="zman_alarm_now">הגיע הזמן (%1$s)</string>
     <string name="zman_alarm_in">בעוד %1$d דקות (%2$s)</string>
     <string name="menu_more">עוד</string>
+    <string name="menu_nearby_shuls">בתי כנסת לידי</string>
+    <string name="nearby_title">בתי כנסת הקרובים אליך</string>
+    <string name="nearby_none">לא נמצאו בתי כנסת בנתונים</string>
     <string name="widget_label">מניין קרוב וזמן קרוב</string>
     <string name="widget_in_minutes">עוד %1$d דקות</string>
     <string name="widget_in_hours">עוד %1$d:%2$02d שעות</string>
@@ -316,7 +319,7 @@
     <string name="backup_import_ok">ההגדרות יובאו בהצלחה</string>
     <string name="backup_import_fail">הייבוא נכשל: %1$s</string>
     <string name="backup_import_confirm_title">ייבוא הגדרות</string>
-    <string name="backup_import_confirm">ההגדרות הנוכחיות יוחלפו בהגדרות מהקובץ (נשמר גיבוי אוטומטי של המצב הנוכחי). להמשיך?</string>
+    <string name="backup_import_confirm">ההגדרות הנוכחיות יוחלפו בהגדרות שבקובץ שנבחר. להמשיך?</string>
     <string name="backup_import_yes">ייבוא</string>
     <string name="backup_no_picker">לא נמצאה אפליקציית ניהול קבצים במכשיר</string>
     <string name="backup_perm_denied">אין הרשאת אחסון - הקובץ לא נשמר</string>

@@ -146,7 +146,7 @@ public final class Dialogs {
         bNo.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { d.dismiss(); }
         });
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1);
         lp.setMargins(dp(c, 4), 0, dp(c, 4), 0);
         // המסך RTL: הילד הראשון מימין. ביטול מימין, אישור (מחיקה) משמאל.
         row.addView(bNo, lp);

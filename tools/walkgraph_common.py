@@ -364,32 +364,47 @@ def instructions(segs):
             g = {'name': s['name'], 'kind': kind, 'cls': (s['flags'] >> CLS_SHIFT) & 7, 'len': 0.0, 'pts': list(pts)}
             groups.append(g)
         g['len'] += s['len_m']
-    out = []
+    steps = []  # [סוג, כמות פנייה, קבוצה]; הצטרפות "המשך ישר" לצעד הקודם כמו ב-Java
     prev_b = None
     for i, g in enumerate(groups):
         turn = None
         if prev_b is not None:
             turn = turn_kind(((edge_bearing(g['pts'], False) - prev_b + 540) % 360) - 180)
+        if g['kind'] == 1:
+            typ = 'steps'
+        elif g['kind'] == 2:
+            typ = 'cross'
+        elif i == 0:
+            typ = 'depart'
+        elif turn is None:
+            typ = 'straight'
+        else:
+            typ = 'turn'
+        prev = steps[-1] if steps else None
+        if (typ == 'straight' and prev is not None and prev[0] in ('depart', 'turn', 'straight')
+                and (not g['name'] or g['name'] == prev[2]['name'])):
+            prev[2]['len'] += g['len']
+        else:
+            steps.append([typ, turn, dict(g)])
+        prev_b = edge_bearing(g['pts'], True)
+    out = []
+    for typ, turn, g in steps:
         name = g['name']
         where = ('ב' + display_name(name)) if name else ('בשביל' if g['cls'] == 0 else 'במדרכה')
         m = round_m(g['len'])
-        if g['kind'] == 1:
+        if typ == 'steps':
             base = 'עלה/רד במדרגות %s (%d מטר)' % (where, m)
-        elif g['kind'] == 2:
+        elif typ == 'cross':
             base = ('חצה את %s (%d מטר)' % (display_name(name), m)) if name else ('חצה את הכביש (%d מטר)' % m)
-        elif i == 0:
+        elif typ == 'depart':
             out.append('התחל ללכת %s (%d מטר)' % (where, m))
-            prev_b = edge_bearing(g['pts'], True)
             continue
-        elif turn is None:
+        elif typ == 'straight':
             out.append('המשך ישר %s (%d מטר)' % (where, m))
-            prev_b = edge_bearing(g['pts'], True)
             continue
         else:
             out.append('%s %s (%d מטר)' % (TURN_TEXT[turn], where, m))
-            prev_b = edge_bearing(g['pts'], True)
             continue
         out.append(base if turn is None else '%s ו%s' % (TURN_TEXT[turn], base))
-        prev_b = edge_bearing(g['pts'], True)
     out.append('הגעת ליעד')
     return out

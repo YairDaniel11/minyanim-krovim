@@ -586,26 +586,30 @@ public final class NavigationHelper {
             String pkg = osmandPkg(a);
             if (pkg == null) return false;
             i = null;
+            // OsmAnd קורא את היעד בשמות פרמטרים שונים בין גרסאות/סכמות (lat/lon, end_lat/end_lon, dest_lat/dest_lon),
+            // ולכן שולחים את כולם יחד - פרמטר לא מוכר פשוט מתעלמים ממנו. נקודת מוצא רק כשהיא לא ה-GPS.
+            String q = "lat=" + coord(lat) + "&lon=" + coord(lon)
+                    + "&end_lat=" + coord(lat) + "&end_lon=" + coord(lon)
+                    + "&dest_lat=" + coord(lat) + "&dest_lon=" + coord(lon);
+            if (name != null && name.length() > 0) q += "&end_name=" + Uri.encode(name);
             if (o.type != TYPE_GPS) {
-                // נקודת מוצא ויעד: ה-API של OsmAnd (osmand.api), ואחריו osmandmaps. מנסים לפתוח ישירות
-                // (בלי resolveActivity, שנכשל לעיתים בגלל חשיפת חבילות) ועוברים לבא בתור אם לא נפתח.
-                String q = "start_lat=" + coord(o.lat) + "&start_lon=" + coord(o.lon) + "&dest_lat=" + coord(lat)
-                        + "&dest_lon=" + coord(lon) + "&profile=pedestrian&force=true";
-                String[] schemes = {"osmandmaps://navigate?", "osmand.api://navigate?"};
-                for (String sc : schemes) {
-                    Intent oi = new Intent(Intent.ACTION_VIEW, Uri.parse(sc + q));
-                    oi.setPackage(pkg);
-                    try {
-                        a.startActivity(oi);
-                        // osmand.api פועל ברקע בלי להציג מסך - מביאים את OsmAnd לחזית
-                        if (sc.startsWith("osmand.api")) {
-                            Intent li = a.getPackageManager().getLaunchIntentForPackage(pkg);
-                            if (li != null) a.startActivity(li);
-                        }
-                        return true;
-                    } catch (RuntimeException ignored) { }
-                }
-                Toast.makeText(a, R.string.nav_osmand_no_origin, Toast.LENGTH_LONG).show();
+                q += "&start_lat=" + coord(o.lat) + "&start_lon=" + coord(o.lon);
+            }
+            q += "&profile=pedestrian&force=true";
+            // מנסים לפתוח ישירות (בלי resolveActivity, שנכשל לעיתים בגלל חשיפת חבילות) ועוברים לבא בתור
+            String[] schemes = {"osmandmaps://navigate?", "https://osmand.net/map/navigate?", "osmand.api://navigate?"};
+            for (String sc : schemes) {
+                Intent oi = new Intent(Intent.ACTION_VIEW, Uri.parse(sc + q));
+                oi.setPackage(pkg);
+                try {
+                    a.startActivity(oi);
+                    // osmand.api פועל ברקע בלי להציג מסך - מביאים את OsmAnd לחזית
+                    if (sc.startsWith("osmand.api")) {
+                        Intent li = a.getPackageManager().getLaunchIntentForPackage(pkg);
+                        if (li != null) a.startActivity(li);
+                    }
+                    return true;
+                } catch (RuntimeException ignored) { }
             }
             if (i == null) {
                 i = new Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=" + dest + "&mode=w"));

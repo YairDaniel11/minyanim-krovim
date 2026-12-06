@@ -137,7 +137,16 @@ final class WalkInstructions {
                 st.type = TURN;
                 st.turn = turn;
             }
-            out.add(st);
+            // "המשך ישר" ללא פנייה שממשיך באותו רחוב (או במדרכה לאורכו) מצטרף לצעד הקודם - בלי כפל
+            Step prev = out.isEmpty() ? null : out.get(out.size() - 1);
+            if (st.type == STRAIGHT && prev != null
+                    && (prev.type == DEPART || prev.type == TURN || prev.type == STRAIGHT)
+                    && (st.name.length() == 0 || st.name.equals(prev.name))) {
+                prev.lenM += st.lenM;
+                prev.meters = roundMeters(prev.lenM);
+            } else {
+                out.add(st);
+            }
             prevBearing = edgeBearing(g.pts, true);
         }
         Step arrive = new Step();
