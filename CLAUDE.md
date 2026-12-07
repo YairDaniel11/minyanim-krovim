@@ -14,6 +14,7 @@
   - `AlarmScheduler`, `AlarmReceiver`, `BootReceiver` (גם MY_PACKAGE_REPLACED/TIME_SET/TIMEZONE_CHANGED) - התראות, תזכורות חד-פעמיות ושרידות אתחול/עדכון.
   - `BaseWidgetProvider` + `MinyanWidgetProvider` (משולב), `MinyanOnlyWidgetProvider`, `ZmanOnlyWidgetProvider` - ווידג'טים (רענון משותף כל ~5 דקות ב-AlarmManager פנימי). `MinyanDataStore` שומר cache בזיכרון (נפסל ב-`invalidateCache()` ובשינוי קובץ/אזור/רדיוס/הסתרה).
   - `UpdateChecker` - בדיקת גרסה חדשה מול GitHub Releases (פעם ב-24 שעות).
+  - `MinyanQueryProvider` - ממשק קריאה בלבד (exported, `content://com.meir.minyanimkrovim.query/`) לאפליקציה "עוזר אישי" (מאגר שכן): `profiles` (slot, label, active - בלי כתובות) ו-`next?profile=&prayer=&count=` (המניינים הבאים מ-`AppClock`, סביב מיקום שמור דרך `MinyanDataStore.loadAllAt` בלי לשנות את הפעיל; אם היום נגמר - מחר). `ShortcutIntents.EXTRA_PROFILE` עם `ACTION_NEXT_MINYAN` פותח את המסך במיקום הזה. שינוי בעמודות - לעדכן גם את `Minyanim.java` שם.
   - `ThemeUtil`, `BaseActivity`, `Dialogs`, `ChipFlowLayout` - ערכות נושא (טורקיז, נייבי, זהב, גרפיט, ספיה-בהיר בלבד, AMOLED-כהה בלבד; הוספת ערכה מתועדת בכותרת `ThemeUtil`), דיאלוגים, שורת צ'יפים עוטפת.
   - `FileBrowserActivity` - דפדפן קבצים פנימי למכשירים ישנים; `SettingsActivity`, `DataDownloader`, `ShulListActivity`.
 - `data/minyanim-israel.json` - הנתונים הארציים; `tools/update_minyanim.py` + `.github/workflows/weekly-data.yml` - עדכון שבועי.

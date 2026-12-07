@@ -168,5 +168,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- ממשק קריאה בלבד לאפליקציות אחרות ("עוזר אישי": "מה המניין הקרוב"). בלי כתובות/קואורדינטות. -->
+        <provider
+            android:name=".MinyanQueryProvider"
+            android:authorities="com.meir.minyanimkrovim.query"
+            android:exported="true" />
+
     </application>
 </manifest>

@@ -159,7 +159,12 @@ public class MainActivity extends BaseActivity {
     private void handleNextMinyanShortcut() {
         Intent in = getIntent();
         if (!ShortcutIntents.isNextMinyan(in)) return;
+        int slot = in.getIntExtra(ShortcutIntents.EXTRA_PROFILE, -1);
         ShortcutIntents.consume(in);
+        if (slot >= 0 && slot < AreaPrefs.PROFILE_COUNT && AreaPrefs.hasProfile(this, slot)
+                && AreaPrefs.getActiveProfile(this) != slot) {
+            AreaPrefs.activateProfileAndReschedule(this, slot);
+        }
         followToday = true;
         selectedDayOfWeek = AppClock.now().get(Calendar.DAY_OF_WEEK);
         refresh();

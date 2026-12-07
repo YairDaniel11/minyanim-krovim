@@ -374,8 +374,12 @@ public class MinyanDataStore {
      * הכנסת שבאזור ולא ברשימת ההתעלמות), הקובץ האישי, או שניהם יחד.
      */
     public static synchronized List<MinyanEntry> loadAll(Context context, Calendar referenceDate) throws IOException, JSONException {
+        return loadAllAt(context, referenceDate, AreaPrefs.getAreaCenter(context));
+    }
+
+    /** כמו loadAll, אבל סביב מרכז נתון (מיקום שמור שאינו הפעיל) - בלי לשנות את האזור הפעיל. */
+    public static synchronized List<MinyanEntry> loadAllAt(Context context, Calendar referenceDate, double[] center) throws IOException, JSONException {
         boolean useFile = AreaPrefs.usesFile(context) && hasPersonalFile(context);
-        double[] center = AreaPrefs.getAreaCenter(context);
         boolean useNational = AreaPrefs.usesNational(context) && center != null;
         float radius = AreaPrefs.getRadiusKm(context);
         Set<String> hidden = AreaPrefs.getHidden(context);

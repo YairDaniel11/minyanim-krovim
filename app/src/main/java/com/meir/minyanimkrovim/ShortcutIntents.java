@@ -25,6 +25,9 @@ public final class ShortcutIntents {
     /** הפעולה שהקיצור שולח ל-MainActivity. */
     public static final String ACTION_NEXT_MINYAN = "com.meir.minyanimkrovim.action.NEXT_MINYAN";
 
+    /** אופציונלי (int): חריץ המיקום השמור שיוצג (למשל מהעוזר הקולי: "המניין הקרוב - עבודה"). */
+    public static final String EXTRA_PROFILE = "com.meir.minyanimkrovim.extra.PROFILE";
+
     /** האם ה-Intent מגיע מקיצור "המניין הקרוב" (null בטוח). */
     public static boolean isNextMinyan(Intent intent) {
         return intent != null && ACTION_NEXT_MINYAN.equals(intent.getAction());
