@@ -58,6 +58,14 @@
         android:layout_marginBottom="8dp" />
 
     <Button
+        android:id="@+id/btnPickAddress"
+        style="?attr/buttonTonalStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/area_pick_address"
+        android:layout_marginBottom="8dp" />
+
+    <Button
         android:id="@+id/btnRadius"
         style="?attr/buttonTonalStyle"
         android:layout_width="match_parent"

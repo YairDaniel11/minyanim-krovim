@@ -50,6 +50,17 @@ public class AreaActivity extends BaseActivity {
         findViewById(R.id.btnPickByShul).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { openShulList(REQUEST_PICK_CENTER); }
         });
+        findViewById(R.id.btnPickAddress).setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                // אותה חוויה כמו בבחירת מוצא בניווט; הבחירה קובעת את מרכז האזור (הרדיוס נשאר)
+                AddressPicker.show(AreaActivity.this, new AddressPicker.OnPick() {
+                    @Override public void onPick(AddressGeocoder.Result r) {
+                        setArea(r.label, r.lat, r.lon);
+                        Toast.makeText(AreaActivity.this, getString(R.string.geo_saved, r.label), Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+        });
         btnRadius.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { showRadiusDialog(); }
         });

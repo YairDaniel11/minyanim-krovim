@@ -117,6 +117,7 @@
     <string name="area_choose_first">בחרו קודם עיר/שכונה</string>
     <string name="area_pick_city">בחירת עיר / שכונה מהרשימה</string>
     <string name="area_pick_by_shul">בחירת אזור לפי בית כנסת או כתובת (חיפוש)</string>
+    <string name="area_pick_address">הזנת כתובת (בכל הארץ)</string>
     <string name="area_around">סביב %1$s</string>
     <string name="area_radius">רדיוס חיפוש: %1$s ק\"מ</string>
     <string name="area_radius_title">רדיוס חיפוש</string>

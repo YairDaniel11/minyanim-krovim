@@ -22,7 +22,8 @@ import unicodedata
 
 UNIT = 1e-5  # מעלה ליחידה
 
-_NIQQUD = re.compile(r'[֑-ׇ]')
+# ניקוד וטעמים U+0591..U+05C7 - חוץ ממקף עברי U+05BE (הוא מפריד מילים: 'תל־אביב' = 'תל אביב', לא 'תלאביב')
+_NIQQUD = re.compile(r'[֑-ֽֿ-ׇ]')
 _QUOTES = re.compile("[\"'`´׳״’‘“”]")
 _SEPS = re.compile(r"[-–—־_/.,()]")
 GENERIC = {'רחוב', 'רח', 'שדרות', 'שד', 'שדרת'}
@@ -222,19 +223,116 @@ def parse_query(q):
     return ' '.join(toks), None, '', ''
 
 
-def match_score(qcore, scores_names):
+# התאמה מקורבת לטעויות כתיב - דרג חלש, רק כשאין התאמה מדויקת. קיפול אסימון: ש/ס, ת/ט, ק/כ, ח/כ, א/ע,
+# אותיות סופיות, ה בסוף מילה כמו א, אות כפולה = אחת; ובנוסף מרחק עריכה קטן לאסימונים ארוכים.
+# (ו/י כבר נמחקים בכתיב השלד.)
+FUZZY_PENALTY = 20
+FUZZY_MIN_LEN = 4        # אורך כולל מינימלי של השאילתה (מקופלת) כדי להפעיל התאמה מקורבת
+FUZZY_EDIT_MIN = 5       # אסימון קצר מזה - רק קיפול אותיות, בלי מרחק עריכה
+_FOLD = {'ש': 'ס', 'ת': 'ט', 'ק': 'כ', 'ח': 'כ', 'ע': 'א', 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ'}
+
+
+def fold_tok(tok):
+    if len(tok) > 1 and tok.endswith('ה'):
+        tok = tok[:-1] + 'א'
+    out = []
+    for ch in tok:
+        ch = _FOLD.get(ch, ch)
+        if not out or out[-1] != ch:
+            out.append(ch)
+    return ''.join(out)
+
+
+def fold_core(core):
+    """אסימוני ליבה (כבר בכתיב שלד) -> אסימונים מקופלים, או None אם קצר מדי להתאמה מקורבת."""
+    f = tuple(fold_tok(t) for t in core)
+    if sum(len(t) for t in f) < FUZZY_MIN_LEN:
+        return None
+    return f
+
+
+def _lev(a, b):
+    prev = list(range(len(b) + 1))
+    for i in range(1, len(a) + 1):
+        cur = [i]
+        for j in range(1, len(b) + 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] != b[j - 1])))
+        prev = cur
+    return prev[len(b)]
+
+
+def tok_dist(a, b):
+    """מרחק בין אסימונים מקופלים: 0 זהים; 1-2 מרחק עריכה (רק אם שניהם ארוכים); None אם לא דומים."""
+    if a == b:
+        return 0
+    if min(len(a), len(b)) < FUZZY_EDIT_MIN:
+        return None
+    lim = 1 if max(len(a), len(b)) < 9 else 2
+    if abs(len(a) - len(b)) > lim:
+        return None
+    d = _lev(a, b)
+    return d if d <= lim else None
+
+
+def _sub_dist(a, b):
+    """סכום המרחקים כשכל אסימון של a מותאם לאסימון הדומה ביותר ב-b; None אם יש אסימון בלי התאמה."""
+    tot = 0
+    for x in a:
+        best = None
+        for y in b:
+            d = tok_dist(x, y)
+            if d is not None and (best is None or d < best):
+                best = d
+        if best is None:
+            return None
+        tot += best
+    return tot
+
+
+def _fuzzy_core(q, c):
+    if len(q) == len(c):
+        tot = 0
+        for x, y in zip(q, c):
+            d = tok_dist(x, y)
+            if d is None:
+                tot = None
+                break
+            tot += d
+        if tot is not None:
+            return tot
+    d = _sub_dist(q, c)
+    if d is not None:
+        return 1 + len(c) - len(q) + d
+    d = _sub_dist(c, q)
+    if d is not None:
+        return 5 + len(q) - len(c) + d
+    return None
+
+
+def _score_core(q, c):
+    if c == q:
+        return 0
+    if set(q) <= set(c):
+        return 1 + len(c) - len(q)
+    if set(c) <= set(q):
+        return 5 + len(q) - len(c)
+    return None
+
+
+def match_score(qcore, scores_names, qfold=None):
+    """דירוג התאמה: 0 מדויק, 1+ הרחוב מכיל את השאילתה, 5+ להפך; None אין.
+    אם qfold ניתן (fold_core של השאילתה) ואין התאמה מדויקת - התאמה מקורבת בדירוג FUZZY_PENALTY+."""
     best = None
     for nm in scores_names:
         c = core_tokens(nm)
         if not c:
             continue
-        if c == qcore:
-            sc = 0
-        elif set(qcore) <= set(c):
-            sc = 1 + len(c) - len(qcore)
-        elif set(c) <= set(qcore):
-            sc = 5 + len(qcore) - len(c)
-        else:
+        sc = _score_core(qcore, c)
+        if sc is None and qfold is not None:
+            fs = _fuzzy_core(qfold, tuple(fold_tok(t) for t in c))
+            if fs is not None:
+                sc = FUZZY_PENALTY + fs
+        if sc is None:
             continue
         if best is None or sc < best:
             best = sc
@@ -269,6 +367,13 @@ def locate(streets, street_text, num, suf, level_flags):
         sc = match_score(qcore, [st['name']] + st['aliases'])
         if sc is not None and (best is None or sc < best[0]):
             best = (sc, st)
+    if best is None:
+        qfold = fold_core(qcore)
+        if qfold is not None:
+            for st in streets:
+                sc = match_score(qcore, [st['name']] + st['aliases'], qfold)
+                if sc is not None and (best is None or sc < best[0]):
+                    best = (sc, st)
     if best is None:
         return None
     st = best[1]

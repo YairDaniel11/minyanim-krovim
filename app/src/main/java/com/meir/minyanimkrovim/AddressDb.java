@@ -75,6 +75,8 @@ final class AddressDb {
     private static final int SCAN_MAX_SCORE = 4;
     private static final int MAX_RESULTS = 8;
     private static final int MAX_SCAN_RESULTS = 40;
+    /** מקסימום תוצאות בחיפוש כללי כשיש רק התאמות מקורבות (טעויות כתיב). */
+    private static final int MAX_FUZZY_RESULTS = 12;
 
     private final Source src;
     private List<Settlement> index;
@@ -102,7 +104,7 @@ final class AddressDb {
         boolean pendingSpace = false;
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
-            if (c >= 0x591 && c <= 0x5C7) continue;                       // ניקוד וטעמים
+            if (c >= 0x591 && c <= 0x5C7 && c != 0x5BE) continue;         // ניקוד וטעמים (מקף עברי U+05BE הוא מפריד, לא ניקוד)
             if (c == '"' || c == '\'' || c == '`' || c == 0xB4 || c == 0x5F3 || c == 0x5F4
                     || c == 0x2019 || c == 0x2018 || c == 0x201C || c == 0x201D) continue;
             boolean sep = c == '-' || c == 0x2013 || c == 0x2014 || c == 0x5BE || c == '_' || c == '/'
@@ -153,8 +155,129 @@ final class AddressDb {
         return sk;
     }
 
+    /** תוספת לדירוג של התאמה מקורבת (טעות כתיב): תמיד חלשה מכל התאמה מדויקת. */
+    static final int FUZZY_PENALTY = 20;
+    private static final int FUZZY_MIN_LEN = 4;   // אורך כולל מינימלי של השאילתה המקופלת
+    private static final int FUZZY_EDIT_MIN = 5;  // אסימון קצר מזה - קיפול אותיות בלבד, בלי מרחק עריכה
+
+    /**
+     * קיפול אסימון (זהה ל-fold_tok בפייתון): ש/ס, ת/ט, ק/כ, ח/כ, א/ע, אותיות סופיות,
+     * ה בסוף מילה כמו א, אות כפולה = אחת. (ו/י כבר נמחקו בכתיב השלד.)
+     */
+    static String foldTok(String t) {
+        if (t.length() > 1 && t.charAt(t.length() - 1) == 'ה') t = t.substring(0, t.length() - 1) + "א";
+        StringBuilder sb = new StringBuilder(t.length());
+        for (int i = 0; i < t.length(); i++) {
+            char c = t.charAt(i);
+            switch (c) {
+                case 'ש': c = 'ס'; break;
+                case 'ת': c = 'ט'; break;
+                case 'ק': case 'ח': case 'ך': c = 'כ'; break;
+                case 'ע': c = 'א'; break;
+                case 'ם': c = 'מ'; break;
+                case 'ן': c = 'נ'; break;
+                case 'ף': c = 'פ'; break;
+                case 'ץ': c = 'צ'; break;
+                default: break;
+            }
+            if (sb.length() == 0 || sb.charAt(sb.length() - 1) != c) sb.append(c);
+        }
+        return sb.toString();
+    }
+
+    private static List<String> foldList(List<String> core) {
+        List<String> out = new ArrayList<String>(core.size());
+        for (String t : core) out.add(foldTok(t));
+        return out;
+    }
+
+    /** אסימוני ליבה מקופלים להתאמה מקורבת; null אם השאילתה קצרה מדי (מונע הצפה). */
+    static List<String> foldCore(List<String> core) {
+        List<String> f = foldList(core);
+        int len = 0;
+        for (String t : f) len += t.length();
+        return len < FUZZY_MIN_LEN ? null : f;
+    }
+
+    private static int lev(String a, String b) {
+        int[] prev = new int[b.length() + 1];
+        int[] cur = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) prev[j] = j;
+        for (int i = 1; i <= a.length(); i++) {
+            cur[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                int v = Math.min(prev[j] + 1, cur[j - 1] + 1);
+                v = Math.min(v, prev[j - 1] + (a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1));
+                cur[j] = v;
+            }
+            int[] t = prev; prev = cur; cur = t;
+        }
+        return prev[b.length()];
+    }
+
+    /** מרחק בין אסימונים מקופלים: 0 זהים; 1-2 מרחק עריכה (רק אם שניהם ארוכים); -1 לא דומים. */
+    private static int tokDist(String a, String b) {
+        if (a.equals(b)) return 0;
+        if (Math.min(a.length(), b.length()) < FUZZY_EDIT_MIN) return -1;
+        int lim = Math.max(a.length(), b.length()) < 9 ? 1 : 2;
+        if (Math.abs(a.length() - b.length()) > lim) return -1;
+        int d = lev(a, b);
+        return d <= lim ? d : -1;
+    }
+
+    /** סכום מרחקים כשכל אסימון של a מותאם לדומה ביותר ב-b; -1 אם יש אסימון בלי התאמה. */
+    private static int subDist(List<String> a, List<String> b) {
+        int tot = 0;
+        for (String x : a) {
+            int best = -1;
+            for (String y : b) {
+                int d = tokDist(x, y);
+                if (d >= 0 && (best < 0 || d < best)) best = d;
+            }
+            if (best < 0) return -1;
+            tot += best;
+        }
+        return tot;
+    }
+
+    private static int fuzzyCore(List<String> q, List<String> c) {
+        if (q.size() == c.size()) {
+            int tot = 0;
+            boolean ok = true;
+            for (int i = 0; i < q.size() && ok; i++) {
+                int d = tokDist(q.get(i), c.get(i));
+                if (d < 0) ok = false; else tot += d;
+            }
+            if (ok) return tot;
+        }
+        int d = subDist(q, c);
+        if (d >= 0) return 1 + c.size() - q.size() + d;
+        d = subDist(c, q);
+        if (d >= 0) return 5 + q.size() - c.size() + d;
+        return -1;
+    }
+
+    private static int scoreCore(List<String> q, Set<String> qset, List<String> c) {
+        if (c.equals(q)) return 0;
+        Set<String> cset = new HashSet<String>(c);
+        if (cset.containsAll(qset)) return 1 + c.size() - q.size();
+        if (qset.containsAll(cset)) return 5 + q.size() - c.size();
+        return -1;
+    }
+
+    /** האם דירוג (מדויק או מקורב) עובר את הסף לסריקה כללית; בדרג מקורב ניתן מרווח קטן למרחק עריכה. */
+    private static boolean keepScan(int score, int maxScore) {
+        if (score < 0) return false;
+        return score < FUZZY_PENALTY ? score <= maxScore : score - FUZZY_PENALTY <= maxScore + 2;
+    }
+
     /** דירוג התאמת שם שאילתה (ליבה) לשמות רחוב: 0 מדויק, 1+ הרחוב מכיל את השאילתה, 5+ להפך; -1 אין. */
     static int matchScore(List<String> qcore, String name, String[] aliases) {
+        return matchScore(qcore, null, name, aliases);
+    }
+
+    /** כמו matchScore; אם qfold != null ואין התאמה מדויקת לשם - התאמה מקורבת בדירוג FUZZY_PENALTY+. */
+    static int matchScore(List<String> qcore, List<String> qfold, String name, String[] aliases) {
         int best = -1;
         int n = aliases == null ? 0 : aliases.length;
         Set<String> qset = new HashSet<String>(qcore);
@@ -162,15 +285,12 @@ final class AddressDb {
             String nm = i < 0 ? name : aliases[i];
             List<String> c = coreTokens(nm);
             if (c.isEmpty()) continue;
-            int sc;
-            if (c.equals(qcore)) {
-                sc = 0;
-            } else {
-                Set<String> cset = new HashSet<String>(c);
-                if (cset.containsAll(qset)) sc = 1 + c.size() - qcore.size();
-                else if (qset.containsAll(cset)) sc = 5 + qcore.size() - c.size();
-                else continue;
+            int sc = scoreCore(qcore, qset, c);
+            if (sc < 0 && qfold != null) {
+                int fs = fuzzyCore(qfold, foldList(c));
+                if (fs >= 0) sc = FUZZY_PENALTY + fs;
             }
+            if (sc < 0) continue;
             if (best < 0 || sc < best) best = sc;
         }
         return best;
@@ -342,6 +462,7 @@ final class AddressDb {
         if (city != null && city.length() > 0) lb.append(", ").append(city);
         h.label = lb.toString();
         fillAccuracy(h, st);
+        if (st.score >= FUZZY_PENALTY) h.accuracy = h.accuracy + " - לפי שם דומה, בדקו שזה הרחוב";
         return h;
     }
 
@@ -433,7 +554,7 @@ final class AddressDb {
     /**
      * מפענח בלוק יישוב. אם qcore != null - נשמרים רק רחובות שדירוגם 0..maxScore (השאר מדולגים בלי הקצאות).
      */
-    private static List<Street> parseBlock(FileData fd, int[] range, List<String> qcore, int maxScore) {
+    private static List<Street> parseBlock(FileData fd, int[] range, List<String> qcore, List<String> qfold, int maxScore) {
         int flags = fd.flags;
         Rd r = new Rd(fd.d, range[0]);
         int n = r.varint();
@@ -450,8 +571,8 @@ final class AddressDb {
             int score = 0;
             boolean keep = true;
             if (qcore != null) {
-                score = matchScore(qcore, name, al);
-                keep = score >= 0 && score <= maxScore;
+                score = matchScore(qcore, qfold, name, al);
+                keep = keepScan(score, maxScore);
             }
             Street st = keep ? new Street() : null;
             if (keep) {
@@ -569,7 +690,7 @@ final class AddressDb {
         FileData fd = readFile(s.file);
         int[] rng = fd.blocks.get(s.name);
         if (rng == null) return new Street[0];
-        List<Street> l = parseBlock(fd, rng, null, 0);
+        List<Street> l = parseBlock(fd, rng, null, null, 0);
         Street[] arr = l.toArray(new Street[l.size()]);
         cache.put(key, arr);
         return arr;
@@ -607,11 +728,12 @@ final class AddressDb {
         if (c == null && p.num >= 0 && p.city.length() > 0) return new ArrayList<Hit>(); // עיר שלא במאגר
         List<String> qcore = coreTokens(stText);
         if (qcore.isEmpty()) return new ArrayList<Hit>();
-        if (c != null) return searchIn(c, qcore, num, suf);
-        return scanAll(qcore, num, suf);
+        List<String> qfold = foldCore(qcore);
+        if (c != null) return searchIn(c, qcore, qfold, num, suf);
+        return scanAll(qcore, qfold, num, suf);
     }
 
-    private List<Hit> searchIn(Settlement c, List<String> qcore, int num, String suf) throws IOException {
+    private List<Hit> searchIn(Settlement c, List<String> qcore, List<String> qfold, int num, String suf) throws IOException {
         Street[] sts = streetsOf(c);
         int best = -1;
         List<Street> ties = new ArrayList<Street>();
@@ -620,6 +742,15 @@ final class AddressDb {
             if (sc < 0) continue;
             if (best < 0 || sc < best) { best = sc; ties.clear(); }
             if (sc == best) { st.score = sc; ties.add(st); }
+        }
+        if (best < 0 && qfold != null) {
+            // אין התאמה מדויקת ביישוב: התאמה מקורבת לטעויות כתיב ("אושיסקין" -> "אוסישקין")
+            for (Street st : sts) {
+                int sc = matchScore(qcore, qfold, st.name, st.aliases);
+                if (sc < 0) continue;
+                if (best < 0 || sc < best) { best = sc; ties.clear(); }
+                if (sc == best) { st.score = sc; ties.add(st); }
+            }
         }
         List<Hit> out = new ArrayList<Hit>();
         for (Street st : ties) {
@@ -654,7 +785,7 @@ final class AddressDb {
     }
 
     /** בלי עיר: עוברים על כל יישובי המאגר (קובץ אחד בכל פעם, בלי להחזיק בזיכרון) ומסננים רחובות מתאימים. */
-    private List<Hit> scanAll(List<String> qcore, int num, String suf) throws IOException {
+    private List<Hit> scanAll(List<String> qcore, List<String> qfold, int num, String suf) throws IOException {
         Map<String, List<Settlement>> byFile = new LinkedHashMap<String, List<Settlement>>();
         for (Settlement s : index()) {
             List<Settlement> l = byFile.get(s.file);
@@ -670,19 +801,28 @@ final class AddressDb {
                 if (cached != null) {
                     found = new ArrayList<Street>();
                     for (Street st : cached) {
-                        int sc = matchScore(qcore, st.name, st.aliases);
-                        if (sc >= 0 && sc <= SCAN_MAX_SCORE) { st.score = sc; found.add(st); }
+                        int sc = matchScore(qcore, qfold, st.name, st.aliases);
+                        if (keepScan(sc, SCAN_MAX_SCORE)) {
+                            st.score = sc;
+                            found.add(st);
+                        }
                     }
                 } else {
                     if (fd == null) fd = readFile(e.getKey());
                     int[] rng = fd.blocks.get(s.name);
                     if (rng == null) continue;
-                    found = parseBlock(fd, rng, qcore, SCAN_MAX_SCORE);
+                    found = parseBlock(fd, rng, qcore, qfold, SCAN_MAX_SCORE);
                 }
                 int best = -1;
                 for (Street st : found) if (best < 0 || st.score < best) best = st.score;
                 for (Street st : found) if (st.score == best) all.add(locate(st, num, suf, s.name, s.nStreets));
             }
+        }
+        // התאמה מקורבת נשארת רק אם אין אף התאמה מדויקת מלאה (דירוג 0) באף יישוב - כדי לא להציף
+        boolean exactFull = false;
+        for (Hit h : all) if (h.score == 0) { exactFull = true; break; }
+        if (exactFull) {
+            for (int i = all.size() - 1; i >= 0; i--) if (all.get(i).score >= FUZZY_PENALTY) all.remove(i);
         }
         Collections.sort(all, new Comparator<Hit>() {
             @Override public int compare(Hit a, Hit b) {
@@ -696,6 +836,16 @@ final class AddressDb {
             }
         });
         // בלי עיר מציגים יותר תוצאות (רחוב נפוץ כמו "יהודה הנשיא" קיים בעשרות יישובים; ערים גדולות לא ייפלו מהרשימה)
+        if (!exactFull) {
+            // רק התאמות מקורבות: מגבילים את הכמות (ההתאמות הטובות ביותר ראשונות) כדי לא להציף
+            int fz = 0;
+            for (int i = 0; i < all.size(); i++) {
+                if (all.get(i).score >= FUZZY_PENALTY && ++fz > MAX_FUZZY_RESULTS) {
+                    while (all.size() > i) all.remove(all.size() - 1);
+                    break;
+                }
+            }
+        }
         return all.size() > MAX_SCAN_RESULTS ? new ArrayList<Hit>(all.subList(0, MAX_SCAN_RESULTS)) : all;
     }
 }

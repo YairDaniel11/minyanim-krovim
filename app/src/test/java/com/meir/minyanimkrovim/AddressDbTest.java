@@ -94,6 +94,50 @@ public class AddressDbTest {
         assertTrue(db.search("").isEmpty());
     }
 
+    // ---- התאמה מקורבת לטעויות כתיב (דרג חלש, רק כשאין התאמה מדויקת) - הערכים מגיאוקודר הייחוס בפייתון
+
+    @Test public void fuzzyFindsStreetWithCommonMisspellingInCity() throws Exception {
+        // ה במקום א בסוף מילה
+        List<AddressDb.Hit> r = db.search("רבי עקיבה 20 בני ברק");
+        assertEquals(1, r.size());
+        assertEquals("רבי עקיבא", r.get(0).street);
+        assertTrue(r.get(0).score >= AddressDb.FUZZY_PENALTY);
+        assertTrue(r.get(0).accuracy.contains("שם דומה"));
+        // א במקום ע
+        r = db.search("רבי אקיבא 20 בני ברק");
+        assertEquals(1, r.size());
+        assertEquals("רבי עקיבא", r.get(0).street);
+        // בלי מספר ובלי עיר (סריקה כללית)
+        r = db.search("רבי עקיבה");
+        assertEquals(1, r.size());
+        assertEquals("בני ברק", r.get(0).city);
+    }
+
+    @Test public void exactMatchIsNeverFuzzyAndGarbageStaysEmpty() throws Exception {
+        List<AddressDb.Hit> r = db.search("רבי עקיבא 20 בני ברק");
+        assertEquals(1, r.size());
+        assertEquals(0, r.get(0).score);
+        assertEquals("point", r.get(0).how);
+        assertTrue(db.search("קקקקקק בני ברק").isEmpty());
+    }
+
+    @Test public void foldingAndHebrewMaqafNormalization() {
+        // ש/ס, ת/ט, ק/כ, ח/כ, א/ע, אות כפולה
+        assertEquals(AddressDb.foldCore(AddressDb.coreTokens("אוסישקין")),
+                AddressDb.foldCore(AddressDb.coreTokens("אושיסקין")));
+        assertEquals(AddressDb.foldTok("עקבה"), AddressDb.foldTok("אקבא"));
+        assertEquals(AddressDb.foldTok("דזנגוף"), AddressDb.foldTok("דזננגוף"));
+        // שאילתה קצרה מדי לא מופעלת מקורבת
+        assertEquals(null, AddressDb.foldCore(AddressDb.coreTokens("דן")));
+        // מקף עברי (U+05BE) ומקף ארוך הם מפרידי מילים, לא ניקוד
+        assertEquals("תל אביב", AddressDb.norm("תל־אביב"));
+        assertEquals("תל אביב יפו", AddressDb.norm("תל־אביב–יפו"));
+        assertEquals("תל אביב יפו", AddressDb.norm("תל אביב יפו"));
+        // עיר עם מקף עברי מתאימה לשם היישוב המלא
+        assertEquals(0, AddressDb.cityMatches("תל אביב יפו", "תל־אביב–יפו", new String[]{"תל אביב"}));
+        assertEquals(0, AddressDb.cityMatches("תל־אביב", "תל־אביב–יפו", new String[]{"תל אביב"}));
+    }
+
     @Test public void normalizationMatchesPythonTool() {
         assertEquals("חזוא", AddressDb.norm("חזו\"א"));
         assertEquals("חזון איש 47 בני ברק", AddressDb.norm("  חזון-איש  47,  בני-ברק "));
