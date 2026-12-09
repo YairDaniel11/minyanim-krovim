@@ -160,6 +160,7 @@ public class MainActivity extends BaseActivity {
         Intent in = getIntent();
         if (!ShortcutIntents.isNextMinyan(in)) return;
         int slot = in.getIntExtra(ShortcutIntents.EXTRA_PROFILE, -1);
+        boolean sheet = in.getBooleanExtra(ShortcutIntents.EXTRA_SHEET, true);
         ShortcutIntents.consume(in);
         if (slot >= 0 && slot < AreaPrefs.PROFILE_COUNT && AreaPrefs.hasProfile(this, slot)
                 && AreaPrefs.getActiveProfile(this) != slot) {
@@ -183,7 +184,7 @@ public class MainActivity extends BaseActivity {
                 }
             });
         }
-        showMinyanSheet(next);
+        if (sheet) showMinyanSheet(next);
     }
 
     private View findScrollParent() {

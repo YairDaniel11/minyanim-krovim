@@ -28,6 +28,12 @@ public final class ShortcutIntents {
     /** אופציונלי (int): חריץ המיקום השמור שיוצג (למשל מהעוזר הקולי: "המניין הקרוב - עבודה"). */
     public static final String EXTRA_PROFILE = "com.meir.minyanimkrovim.extra.PROFILE";
 
+    /**
+     * אופציונלי (boolean, ברירת מחדל true): לפתוח את גיליון הפרטים של המניין הקרוב.
+     * false = רק המסך הראשי (היום, גלול למניין הקרוב) - למשל הכפתור "פתח במניינים קרובים" בעוזר הקולי.
+     */
+    public static final String EXTRA_SHEET = "com.meir.minyanimkrovim.extra.SHEET";
+
     /** האם ה-Intent מגיע מקיצור "המניין הקרוב" (null בטוח). */
     public static boolean isNextMinyan(Intent intent) {
         return intent != null && ACTION_NEXT_MINYAN.equals(intent.getAction());
