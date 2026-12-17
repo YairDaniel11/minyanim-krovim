@@ -636,6 +636,20 @@ public class MinyanDataStore {
         return null;
     }
 
+    /**
+     * כל המניינים שמתחילים באותה שעה כמו anchor (כולל anchor עצמו, לפי סדר הרשימה).
+     * כך "המניין הקרוב"/"האחרון" מציג את כולם ולא רק את הראשון שנמצא.
+     */
+    public static List<MinyanEntry> findSameTime(List<MinyanEntry> sortedToday, MinyanEntry anchor) {
+        List<MinyanEntry> out = new ArrayList<>();
+        if (anchor == null) return out;
+        for (MinyanEntry e : sortedToday) {
+            if (e.minutesOfDay == anchor.minutesOfDay) out.add(e);
+        }
+        if (out.isEmpty()) out.add(anchor);
+        return out;
+    }
+
     public static MinyanEntry findLast(List<MinyanEntry> sortedToday, int nowMinutes) {
         MinyanEntry last = null;
         for (MinyanEntry e : sortedToday) {

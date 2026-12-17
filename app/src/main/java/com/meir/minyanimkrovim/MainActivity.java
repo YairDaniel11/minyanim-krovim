@@ -504,7 +504,7 @@ public class MainActivity extends BaseActivity {
         tvAllTitle.setVisibility(View.VISIBLE);
         tvEmpty.setVisibility(View.GONE);
 
-        MinyanEntry highlighted = null;
+        Set<MinyanEntry> highlighted = null;
         final boolean hadDayEntries = !dayEntries.isEmpty(); // לפני כל סינון - היו מניינים ביום הזה?
         boolean allPassed = false;
 
@@ -517,16 +517,34 @@ public class MainActivity extends BaseActivity {
 
             MinyanEntry next = MinyanDataStore.findNext(dayEntries, nowMinutes);
             MinyanEntry last = MinyanDataStore.findLast(dayEntries, nowMinutes);
-            highlighted = next;
+            // כמה מניינים שמתחילים באותה שעה - מציגים ומדגישים את כולם, לא רק את הראשון
+            List<MinyanEntry> nextGroup = MinyanDataStore.findSameTime(dayEntries, next);
+            List<MinyanEntry> lastGroup = MinyanDataStore.findSameTime(dayEntries, last);
+            highlighted = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<MinyanEntry, Boolean>());
+            highlighted.addAll(nextGroup);
             lastNext = next;
 
             // שם בית הכנסת מודגש; רק "עוד X דקות" באדום (ב"האחרון" אין צביעה)
-            tvNext.setText(next != null
-                    ? describeNext(next, statusLine(next, nowMinutes))
-                    : getString(R.string.no_next_minyan));
-            tvLast.setText(last != null
-                    ? describeLast(last, statusLine(last, nowMinutes))
-                    : getString(R.string.no_last_minyan));
+            if (next != null) {
+                android.text.SpannableStringBuilder nb = new android.text.SpannableStringBuilder();
+                for (MinyanEntry e : nextGroup) {
+                    if (nb.length() > 0) nb.append('\n');
+                    nb.append(describeNext(e, statusLine(e, nowMinutes)));
+                }
+                tvNext.setText(nb);
+            } else {
+                tvNext.setText(getString(R.string.no_next_minyan));
+            }
+            if (last != null) {
+                android.text.SpannableStringBuilder lb = new android.text.SpannableStringBuilder();
+                for (MinyanEntry e : lastGroup) {
+                    if (lb.length() > 0) lb.append('\n');
+                    lb.append(describeLast(e, statusLine(e, nowMinutes)));
+                }
+                tvLast.setText(lb);
+            } else {
+                tvLast.setText(getString(R.string.no_last_minyan));
+            }
 
             // בסינון תפילה מפורש מוצגים כל מניני אותה תפילה ביום (גם שעברו) - אחרת "שחרית" בערב הציגה ריק
             if (!isPrayerFilter(currentFilter)) {
@@ -665,7 +683,7 @@ public class MainActivity extends BaseActivity {
     }
 
     /** ממלא ידנית את מיכל הרשימה (LinearLayout רגיל בתוך ה-ScrollView הראשי - לא ListView). */
-    private void populateList(List<MinyanEntry> entries, int nowMinutes, MinyanEntry highlighted) {
+    private void populateList(List<MinyanEntry> entries, int nowMinutes, Set<MinyanEntry> highlighted) {
         // חתימת מבנה: אם התוכן (חוץ מטקסט "לפני X דקות") לא השתנה - מעדכנים רק את שורות הסטטוס
         // במקום לבנות מחדש. בנייה מחדש בכל 30 שניות איבדה פוקוס וגרמה לגלילה "לקפוץ" באמצע הרשימה.
         shownEntries = entries;
@@ -686,7 +704,7 @@ public class MainActivity extends BaseActivity {
             tags[i] = SpecialTags.tagLabel(this, e);
             changes[i] = ChangeTracker.getChangeFor(this, e);
             sb.append(e.shulId).append('#').append(e.shulName).append('~').append(e.nusach).append('~').append(e.prayerLabel(this))
-                    .append('~').append(e.timeLabel()).append('~').append(e == highlighted)
+                    .append('~').append(e.timeLabel()).append('~').append(highlighted != null && highlighted.contains(e))
                     .append('~').append(favFlags[i]).append('~').append(tags[i])
                     .append('~').append(changes[i] == null ? "" : changes[i].type + changes[i].oldTime).append(';');
         }
@@ -789,7 +807,7 @@ public class MainActivity extends BaseActivity {
             String nusachPart = entry.nusach.length() > 0 ? entry.nusach + " | " : "";
             String prefix = nusachPart + entry.prayerLabel(this) + " | ";
             String timeText = entry.timeLabel();
-            boolean isHighlighted = highlighted != null && entry == highlighted;
+            boolean isHighlighted = highlighted != null && highlighted.contains(entry);
 
             tvName.setText(entry.shulName);
             android.text.SpannableString line = new android.text.SpannableString(prefix + timeText);
