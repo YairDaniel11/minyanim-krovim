@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Trust certificates the user installed too (filtered networks such as NetFree install their own).
+     Android 7+ trusts only system certificates unless asked; 4.4-6 trusts both anyway. -->
+<network-security-config>
+    <base-config>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
