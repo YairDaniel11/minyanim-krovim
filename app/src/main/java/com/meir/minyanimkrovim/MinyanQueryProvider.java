@@ -20,7 +20,10 @@ import java.util.List;
  *       המניינים הבאים מהשעה הנוכחית ({@link AppClock}), לפי מיקום שמור (ברירת מחדל: הפעיל) ולפי
  *       הגדרות האזור (רדיוס, מקור נתונים, בתי כנסת מוסתרים). אם היום נגמר - ממשיך למחר.
  *       prayer = shacharit / mincha / arvit (אופציונלי). עמודות: shul, nusach, prayer, prayer_label,
- *       minutes, time, note, day (today/tomorrow), profile, profile_label, area.</li>
+ *       minutes, time, note, day (today/tomorrow), profile, profile_label, area.
+ *       במקום מיקום שמור אפשר לתת נקודה: lat, lon (ו-place = שם להצגה); אז profile = -1 ו-area = place.</li>
+ *   <li>{@code content://com.meir.minyanimkrovim.query/geocode?q=<טקסט>} - חיפוש אופליין של עיר, שכונה או כתובת
+ *       ("בני ברק", "רבי עקיבא 100 בני ברק"): עד 5 שורות lat, lon, label, accuracy. בלי אינטרנט.</li>
  * </ul>
  * לא משנה שום הגדרה (גם לא את המיקום הפעיל). מחזיר רק נתונים ציבוריים (זמני תפילות ובתי כנסת).
  */
@@ -37,6 +40,7 @@ public class MinyanQueryProvider extends ContentProvider {
         String path = uri.getLastPathSegment();
         if ("profiles".equals(path)) return profiles();
         if ("next".equals(path)) return next(uri);
+        if ("geocode".equals(path)) return geocode(uri);
         return null;
     }
 
@@ -46,6 +50,18 @@ public class MinyanQueryProvider extends ContentProvider {
         for (int s = 0; s < AreaPrefs.PROFILE_COUNT; s++) {
             if (!AreaPrefs.hasProfile(getContext(), s)) continue;
             c.addRow(new Object[]{s, AreaPrefs.getProfileLabel(getContext(), s), s == active ? 1 : 0});
+        }
+        return c;
+    }
+
+    private Cursor geocode(Uri uri) {
+        MatrixCursor c = new MatrixCursor(new String[]{"lat", "lon", "label", "accuracy"});
+        String q = uri.getQueryParameter("q");
+        if (q == null || q.trim().length() == 0) return c;
+        List<AddressGeocoder.Result> res = AddressGeocoder.searchOfflineSync(getContext(), q.trim());
+        for (int i = 0; i < res.size() && i < 5; i++) {
+            AddressGeocoder.Result r = res.get(i);
+            c.addRow(new Object[]{r.lat, r.lon, r.label, r.accuracy});
         }
         return c;
     }
@@ -70,7 +86,14 @@ public class MinyanQueryProvider extends ContentProvider {
         double[] center = AreaPrefs.getProfileCenter(getContext(), slot);
         String label = "";
         String area = AreaPrefs.getAreaName(getContext());
-        if (center != null) {
+        double[] point = point(uri);
+        if (point != null) {
+            // נקודה שהאפליקציה הקוראת נתנה (עיר/כתובת שנשאלה) - בלי לגעת במיקומים השמורים
+            center = point;
+            slot = -1;
+            String place = uri.getQueryParameter("place");
+            area = place != null ? place : "";
+        } else if (center != null) {
             label = AreaPrefs.getProfileLabel(getContext(), slot);
             String name = AreaPrefs.getProfileName(getContext(), slot);
             if (name.length() > 0) area = name;
@@ -106,6 +129,19 @@ public class MinyanQueryProvider extends ContentProvider {
         }
         for (Object[] r : rows) c.addRow(r);
         return c;
+    }
+
+    /** lat/lon מהשאילתה, או null. */
+    static double[] point(Uri uri) {
+        try {
+            String la = uri.getQueryParameter("lat"), lo = uri.getQueryParameter("lon");
+            if (la == null || lo == null) return null;
+            double lat = Double.parseDouble(la), lon = Double.parseDouble(lo);
+            if (Double.isNaN(lat) || Double.isNaN(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+            return new double[]{lat, lon};
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     private Object[] row(MinyanEntry e, String day, int slot, String label, String area) {

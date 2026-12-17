@@ -106,6 +106,42 @@ public class AddressGeocoder {
         }, "geo-offline").start();
     }
 
+    /**
+     * חיפוש אופליין סינכרוני (לממשק לאפליקציות אחרות, שרץ ממילא ברקע): עיר/שכונה מהרשימה המובנית,
+     * שם יישוב בלבד (מרכז היישוב), ואחרת כמו {@link #searchOffline} - מאגר הרחובות ואז כתובות בתי הכנסת.
+     * רשימה ריקה = לא נמצא.
+     */
+    static List<Result> searchOfflineSync(Context context, String query) {
+        Context app = context.getApplicationContext();
+        List<Result> out = new ArrayList<>();
+        String q = AddressDb.norm(query);
+        if (q.length() == 0) return out;
+        for (DefaultCities.City c : DefaultCities.ALL) {
+            if (AddressDb.norm(c.name).equals(q)) {
+                out.add(new Result(c.lat, c.lon, c.name, "מרכז האזור"));
+                return out;
+            }
+        }
+        try {
+            AddressDb.Hit h = db(app).settlementCenter(query);
+            if (h != null) {
+                out.add(new Result(h.lat, h.lon, h.label, h.accuracy, true));
+                return out;
+            }
+        } catch (Exception ignored) {
+        } catch (OutOfMemoryError ignored) {
+        }
+        List<Result> dbRes = searchDb(app, query);
+        try {
+            if (dbRes.isEmpty() || (hasDigit(query) && allCenter(dbRes))) {
+                List<Result> m = AddressMatcher.offlineSearch(MinyanDataStore.listAllNational(app), query);
+                if (m != null && !m.isEmpty()) return m;
+            }
+        } catch (Exception ignored) {
+        }
+        return dbRes;
+    }
+
     // ------------------------------------------------------------------ מאגר הרחובות (assets/addrdb)
 
     private static AddressDb dbInstance;

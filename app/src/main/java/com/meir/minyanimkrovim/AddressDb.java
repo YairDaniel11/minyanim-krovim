@@ -683,6 +683,35 @@ final class AddressDb {
         return best;
     }
 
+    /**
+     * מרכז יישוב (ממוצע מרכזי הרחובות), רק כשהטקסט הוא בדיוק שם יישוב ("בני ברק", "ביתר עילית"). אחרת null.
+     * משמש את הממשק לאפליקציות אחרות ("מה המניין הקרוב בבני ברק").
+     */
+    synchronized Hit settlementCenter(String ctext) throws IOException {
+        Settlement best = null;
+        for (Settlement s : index()) {
+            if (cityMatches(ctext, s.name, s.aliases) != 0) continue;
+            if (best == null || s.nStreets > best.nStreets) best = s;
+        }
+        if (best == null) return null;
+        Street[] sts = streetsOf(best);
+        if (sts.length == 0) return null;
+        double lat = 0, lon = 0;
+        for (Street st : sts) {
+            lat += st.clat * UNIT;
+            lon += st.clon * UNIT;
+        }
+        Hit h = new Hit();
+        h.lat = lat / sts.length;
+        h.lon = lon / sts.length;
+        h.how = "settlement";
+        h.city = best.name;
+        h.label = best.name;
+        h.meters = 1500;
+        h.accuracy = "מרכז היישוב";
+        return h;
+    }
+
     private Street[] streetsOf(Settlement s) throws IOException {
         String key = s.file + "|" + s.name;
         Street[] cached = cache.get(key);
