@@ -2,7 +2,8 @@ name: Build APK
 
 on:
   push:
-    branches: [ main ]
+    # ענפי fixes/* נבנים לבדיקה: הגרסה עולה כטיוטת שחרור פרטית בלבד (לא פומבית)
+    branches: [ main, 'fixes/**' ]
   pull_request:
     branches: [ main ]
   # מופעל גם ידנית, וגם אוטומטית ע"י weekly-data.yml אחרי עדכון נתוני המניינים
@@ -113,8 +114,12 @@ jobs:
         if: github.event_name != 'pull_request' && env.HAS_SIGNING == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
-          name: "מניינים קרובים - build #${{ github.run_number }}"
+          tag_name: ${{ github.ref == 'refs/heads/main' && 'build' || 'test' }}-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          # מחוץ ל-main: טיוטה (רק בעל המאגר רואה) וגרסת בדיקה
+          draft: ${{ github.ref != 'refs/heads/main' }}
+          prerelease: ${{ github.ref != 'refs/heads/main' }}
+          name: "מניינים קרובים - ${{ github.ref == 'refs/heads/main' && 'build' || 'בדיקה' }} #${{ github.run_number }}"
           body: |
             APK חתום (חתימה קבועה - מתעדכן מעל הגרסה הקודמת בלי הסרה).
             גרסה: versionCode ${{ github.run_number }}.

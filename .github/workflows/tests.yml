@@ -3,7 +3,7 @@ name: Unit Tests
 # workflow נפרד מ-build.yml: כישלון בדיקה לא חוסם את בניית ה-APK והשחרור.
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'fixes/**' ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
