@@ -107,20 +107,22 @@ public class SettingsActivity extends BaseActivity {
         final Button b = (Button) findViewById(R.id.btnNearbyMode);
         final Runnable refresh = new Runnable() {
             @Override public void run() {
-                boolean addr = AreaPrefs.NEARBY_ADDRESS.equals(AreaPrefs.getNearbyMode(SettingsActivity.this));
-                b.setText(getString(R.string.settings_nearby_mode,
-                        getString(addr ? R.string.nearby_mode_address : R.string.nearby_mode_gps)));
+                String m = AreaPrefs.getNearbyMode(SettingsActivity.this);
+                int label = AreaPrefs.NEARBY_ADDRESS.equals(m) ? R.string.nearby_mode_address
+                        : AreaPrefs.NEARBY_ASK.equals(m) ? R.string.nearby_mode_ask : R.string.nearby_mode_gps;
+                b.setText(getString(R.string.settings_nearby_mode, getString(label)));
             }
         };
         refresh.run();
         b.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                CharSequence[] items = {getString(R.string.nearby_mode_gps), getString(R.string.nearby_mode_address)};
+                CharSequence[] items = {getString(R.string.nearby_mode_gps), getString(R.string.nearby_mode_address),
+                        getString(R.string.nearby_mode_ask)};
                 Dialogs.list(SettingsActivity.this, getString(R.string.settings_nearby_mode_title), items,
                         new Dialogs.OnChoose() {
                             @Override public void onChoose(int i) {
-                                AreaPrefs.setNearbyMode(SettingsActivity.this,
-                                        i == 1 ? AreaPrefs.NEARBY_ADDRESS : AreaPrefs.NEARBY_GPS);
+                                AreaPrefs.setNearbyMode(SettingsActivity.this, i == 1 ? AreaPrefs.NEARBY_ADDRESS
+                                        : i == 2 ? AreaPrefs.NEARBY_ASK : AreaPrefs.NEARBY_GPS);
                                 refresh.run();
                             }
                         });

@@ -210,10 +210,24 @@ public class MainActivity extends BaseActivity {
      * (הכתובת משמשת רק לחיפוש הזה ולא נשמרת). בחירת בית כנסת מפעילה ניווט אליו.
      */
     private void showNearbyShuls() {
-        if (!AreaPrefs.NEARBY_ADDRESS.equals(AreaPrefs.getNearbyMode(this))) {
-            showNearbyByGps();
+        String mode = AreaPrefs.getNearbyMode(this);
+        if (AreaPrefs.NEARBY_ASK.equals(mode)) {
+            CharSequence[] items = {getString(R.string.nearby_mode_gps), getString(R.string.nearby_mode_address)};
+            dismissOpenDialog();
+            openDialog = Dialogs.list(this, getString(R.string.settings_nearby_mode_title), items, new Dialogs.OnChoose() {
+                @Override public void onChoose(int i) {
+                    if (i == 0) showNearbyByGps();
+                    else showNearbyByAddress();
+                }
+            });
             return;
         }
+        if (AreaPrefs.NEARBY_ADDRESS.equals(mode)) showNearbyByAddress();
+        else showNearbyByGps();
+    }
+
+    /** חלונית חיפוש כתובת; הכתובת משמשת רק לרשימה הזו ולא נשמרת. */
+    private void showNearbyByAddress() {
         dismissOpenDialog();
         AddressPicker.show(this, new AddressPicker.OnPick() {
             @Override public void onPick(AddressGeocoder.Result r) {

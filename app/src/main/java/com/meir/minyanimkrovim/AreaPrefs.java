@@ -29,12 +29,14 @@ public class AreaPrefs {
     private static final String KEY_HIDDEN = "hidden_ids";
 
     private static final String KEY_NEARBY_MODE = "nearby_mode";
-    /** "בתי כנסת לידי": לפי המיקום של המכשיר (ברירת מחדל) או לפי כתובת שמקלידים בחלונית חיפוש. */
+    /** "בתי כנסת לידי": לפי המיקום של המכשיר (ברירת מחדל), לפי כתובת שמקלידים בחלונית חיפוש, או לשאול בכל פעם. */
     public static final String NEARBY_GPS = "gps";
     public static final String NEARBY_ADDRESS = "address";
+    public static final String NEARBY_ASK = "ask";
 
     public static String getNearbyMode(Context c) {
-        return NEARBY_ADDRESS.equals(prefs(c).getString(KEY_NEARBY_MODE, NEARBY_GPS)) ? NEARBY_ADDRESS : NEARBY_GPS;
+        String m = prefs(c).getString(KEY_NEARBY_MODE, NEARBY_GPS);
+        return NEARBY_ADDRESS.equals(m) || NEARBY_ASK.equals(m) ? m : NEARBY_GPS;
     }
 
     public static void setNearbyMode(Context c, String mode) {

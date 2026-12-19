@@ -200,6 +200,7 @@
     <string name="settings_nearby_mode_title">\"בתי כנסת לידי\" יחפש לפי</string>
     <string name="nearby_mode_gps">המיקום שלי</string>
     <string name="nearby_mode_address">הקלדת כתובת</string>
+    <string name="nearby_mode_ask">לשאול בכל פעם</string>
     <string name="nearby_title_place">בתי כנסת ליד %1$s</string>
     <string name="widget_label">מניין קרוב וזמן קרוב</string>
     <string name="widget_in_minutes">עוד %1$d דקות</string>
