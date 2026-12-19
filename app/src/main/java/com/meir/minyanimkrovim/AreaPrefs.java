@@ -28,6 +28,19 @@ public class AreaPrefs {
     private static final String KEY_RADIUS = "radius_km";
     private static final String KEY_HIDDEN = "hidden_ids";
 
+    private static final String KEY_NEARBY_MODE = "nearby_mode";
+    /** "בתי כנסת לידי": לפי המיקום של המכשיר (ברירת מחדל) או לפי כתובת שמקלידים בחלונית חיפוש. */
+    public static final String NEARBY_GPS = "gps";
+    public static final String NEARBY_ADDRESS = "address";
+
+    public static String getNearbyMode(Context c) {
+        return NEARBY_ADDRESS.equals(prefs(c).getString(KEY_NEARBY_MODE, NEARBY_GPS)) ? NEARBY_ADDRESS : NEARBY_GPS;
+    }
+
+    public static void setNearbyMode(Context c, String mode) {
+        prefs(c).edit().putString(KEY_NEARBY_MODE, mode).apply();
+    }
+
     private static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }

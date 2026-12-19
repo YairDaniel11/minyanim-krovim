@@ -378,6 +378,14 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:focusable="true"
+        android:layout_marginBottom="8dp" />
+
+    <Button
+        android:id="@+id/btnNearbyMode"
+        style="?attr/buttonTonalStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:focusable="true"
         android:layout_marginBottom="18dp" />
 
     <CheckBox

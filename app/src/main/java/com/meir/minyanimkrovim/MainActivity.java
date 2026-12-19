@@ -206,31 +206,19 @@ public class MainActivity extends BaseActivity {
     }
 
     /**
-     * תפריט: בתי כנסת קרובים - לבחירה: המיקום הנוכחי (GPS), כתובת שמקלידים, או מרכז האזור שנבחר.
-     * הכתובת משמשת רק לחיפוש הזה ולא נשמרת. בחירת בית כנסת מפעילה ניווט אליו.
+     * תפריט: בתי כנסת קרובים - לפי ההגדרה: המיקום של המכשיר (GPS), או כתובת שמקלידים בחלונית חיפוש
+     * (הכתובת משמשת רק לחיפוש הזה ולא נשמרת). בחירת בית כנסת מפעילה ניווט אליו.
      */
     private void showNearbyShuls() {
-        final double[] area = AreaPrefs.getAreaCenter(this);
-        final String areaName = AreaPrefs.getAreaName(this);
-        CharSequence[] items = area != null
-                ? new CharSequence[]{getString(R.string.nearby_by_gps), getString(R.string.nearby_by_address),
-                        getString(R.string.nearby_by_area, areaName.length() > 0 ? areaName : getString(R.string.nearby_area_fallback))}
-                : new CharSequence[]{getString(R.string.nearby_by_gps), getString(R.string.nearby_by_address)};
+        if (!AreaPrefs.NEARBY_ADDRESS.equals(AreaPrefs.getNearbyMode(this))) {
+            showNearbyByGps();
+            return;
+        }
         dismissOpenDialog();
-        openDialog = Dialogs.list(this, getString(R.string.nearby_where), items, new Dialogs.OnChoose() {
-            @Override public void onChoose(int i) {
-                if (i == 0) {
-                    showNearbyByGps();
-                } else if (i == 1) {
-                    AddressPicker.show(MainActivity.this, new AddressPicker.OnPick() {
-                        @Override public void onPick(AddressGeocoder.Result r) {
-                            if (isGone()) return;
-                            showNearbyList(r.lat, r.lon, r.label);
-                        }
-                    });
-                } else {
-                    showNearbyList(area[0], area[1], areaName);
-                }
+        AddressPicker.show(this, new AddressPicker.OnPick() {
+            @Override public void onPick(AddressGeocoder.Result r) {
+                if (isGone()) return;
+                showNearbyList(r.lat, r.lon, r.label);
             }
         });
     }

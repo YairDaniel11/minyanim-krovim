@@ -196,11 +196,10 @@
     <string name="menu_nearby_shuls">בתי כנסת לידי</string>
     <string name="nearby_title">בתי כנסת הקרובים אליך</string>
     <string name="nearby_none">לא נמצאו בתי כנסת בנתונים</string>
-    <string name="nearby_where">בתי כנסת ליד…</string>
-    <string name="nearby_by_gps">המיקום הנוכחי (GPS)</string>
-    <string name="nearby_by_address">הקלדת כתובת או עיר</string>
-    <string name="nearby_by_area">האזור שנבחר: %1$s</string>
-    <string name="nearby_area_fallback">מרכז האזור</string>
+    <string name="settings_nearby_mode">בתי כנסת לידי: %1$s</string>
+    <string name="settings_nearby_mode_title">\"בתי כנסת לידי\" יחפש לפי</string>
+    <string name="nearby_mode_gps">המיקום שלי</string>
+    <string name="nearby_mode_address">הקלדת כתובת</string>
     <string name="nearby_title_place">בתי כנסת ליד %1$s</string>
     <string name="widget_label">מניין קרוב וזמן קרוב</string>
     <string name="widget_in_minutes">עוד %1$d דקות</string>

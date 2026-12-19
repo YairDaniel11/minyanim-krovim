@@ -99,6 +99,33 @@ public class SettingsActivity extends BaseActivity {
         setupClockSection();
         setupBackupSection();
         setupNavAppRow();
+        setupNearbyModeRow();
+    }
+
+    /** שורת "בתי כנסת לידי: ..." - לחיצה פותחת בחירה בין המיקום שלי לבין הקלדת כתובת. */
+    private void setupNearbyModeRow() {
+        final Button b = (Button) findViewById(R.id.btnNearbyMode);
+        final Runnable refresh = new Runnable() {
+            @Override public void run() {
+                boolean addr = AreaPrefs.NEARBY_ADDRESS.equals(AreaPrefs.getNearbyMode(SettingsActivity.this));
+                b.setText(getString(R.string.settings_nearby_mode,
+                        getString(addr ? R.string.nearby_mode_address : R.string.nearby_mode_gps)));
+            }
+        };
+        refresh.run();
+        b.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                CharSequence[] items = {getString(R.string.nearby_mode_gps), getString(R.string.nearby_mode_address)};
+                Dialogs.list(SettingsActivity.this, getString(R.string.settings_nearby_mode_title), items,
+                        new Dialogs.OnChoose() {
+                            @Override public void onChoose(int i) {
+                                AreaPrefs.setNearbyMode(SettingsActivity.this,
+                                        i == 1 ? AreaPrefs.NEARBY_ADDRESS : AreaPrefs.NEARBY_GPS);
+                                refresh.run();
+                            }
+                        });
+            }
+        });
     }
 
     /** שורת "אפליקציית ניווט: X" - לחיצה פותחת את בורר האפליקציה (נגיש ב-DPAD כשאר הכפתורים). */
