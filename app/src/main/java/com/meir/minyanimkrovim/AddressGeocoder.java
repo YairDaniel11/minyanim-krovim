@@ -150,7 +150,13 @@ public class AddressGeocoder {
         if (dbInstance == null) {
             dbInstance = new AddressDb(new AddressDb.Source() {
                 @Override public InputStream open(String name) throws IOException {
-                    return app.getAssets().open("addrdb/" + name);
+                    try {
+                        return app.getAssets().open("addrdb/" + name);
+                    } catch (java.io.FileNotFoundException e) {
+                        // באריזת ה-APK הסיומת .gz נמחקת מ-assets (והקובץ נשמר לא דחוס) - בלי זה המאגר לא נטען כלל
+                        if (!name.endsWith(".gz")) throw e;
+                        return app.getAssets().open("addrdb/" + name.substring(0, name.length() - 3));
+                    }
                 }
             });
         }

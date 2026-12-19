@@ -315,7 +315,8 @@ public class LocationsActivity extends BaseActivity {
         else AddressGeocoder.searchOffline(this, query, cb);
     }
 
-    private void handleResults(final int slot, final List<AddressGeocoder.Result> results) {
+    private void handleResults(final int slot, List<AddressGeocoder.Result> found) {
+        final List<AddressGeocoder.Result> results = AddressPicker.nearAreaFirst(this, found);
         if (results.size() == 1) {
             confirmResult(slot, results.get(0));
             return;

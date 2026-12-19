@@ -126,7 +126,8 @@ public class AddressPicker {
         }
         if (more) labels[n] = a.getString(R.string.geo_load_more, results.size() - n);
         final int shown = n;
-        Dialog pick = Dialogs.list(a, a.getString(R.string.geo_pick_result), labels, new Dialogs.OnChoose() {
+        String title = a.getString(results.size() == 1 ? R.string.geo_confirm_one : R.string.geo_pick_result);
+        Dialog pick = Dialogs.list(a, title, labels, new Dialogs.OnChoose() {
             @Override public void onChoose(int index) {
                 if (index >= shown) showResults(a, results, results.size(), query, online, onPick);
                 else onPick.onPick(results.get(index));
@@ -141,13 +142,27 @@ public class AddressPicker {
         }
     }
 
+    /** קרוב לאזור הנוכחי (עד 20 ק"מ) - קודם; בתוך כל קבוצה נשמר הסדר של החיפוש. */
+    static List<AddressGeocoder.Result> nearAreaFirst(Activity a, List<AddressGeocoder.Result> results) {
+        double[] c = AreaPrefs.getAreaCenter(a);
+        if (c == null || results.size() < 2) return results;
+        List<AddressGeocoder.Result> near = new java.util.ArrayList<AddressGeocoder.Result>();
+        List<AddressGeocoder.Result> far = new java.util.ArrayList<AddressGeocoder.Result>();
+        for (AddressGeocoder.Result r : results) {
+            if (MinyanDataStore.distanceKm(c[0], c[1], r.lat, r.lon) <= 20) near.add(r);
+            else far.add(r);
+        }
+        near.addAll(far);
+        return near;
+    }
+
     private static void search(final Activity a, final String query, final boolean online, final OnPick onPick) {
         Toast.makeText(a, R.string.geo_searching, Toast.LENGTH_SHORT).show();
         AddressGeocoder.Callback cb = new AddressGeocoder.Callback() {
             @Override public void onResults(final List<AddressGeocoder.Result> results) {
                 if (gone(a)) return;
-                if (results.size() == 1) { onPick.onPick(results.get(0)); return; }
-                showResults(a, results, PAGE_SIZE, query, online, onPick);
+                // גם תוצאה אחת מוצגת לאישור (לא נבחרת אוטומטית); "חזור" = חזרה להקלדת הכתובת
+                showResults(a, nearAreaFirst(a, results), PAGE_SIZE, query, online, onPick);
             }
             @Override public void onNotFound() {
                 if (gone(a)) return;

@@ -200,13 +200,43 @@ public class MainActivity extends BaseActivity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (NavigationHelper.onPermissionResult(requestCode, grantResults)) return;
         if (requestCode == REQUEST_CODE_LOC_NEARBY) {
-            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) showNearbyShuls();
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) showNearbyByGps();
             else Toast.makeText(this, R.string.geo_gps_perm_denied, Toast.LENGTH_LONG).show();
         }
     }
 
-    /** תפריט: בתי כנסת הקרובים למיקום הנוכחי של המכשיר; בחירה מפעילה ניווט אליהם. */
+    /**
+     * תפריט: בתי כנסת קרובים - לבחירה: המיקום הנוכחי (GPS), כתובת שמקלידים, או מרכז האזור שנבחר.
+     * הכתובת משמשת רק לחיפוש הזה ולא נשמרת. בחירת בית כנסת מפעילה ניווט אליו.
+     */
     private void showNearbyShuls() {
+        final double[] area = AreaPrefs.getAreaCenter(this);
+        final String areaName = AreaPrefs.getAreaName(this);
+        CharSequence[] items = area != null
+                ? new CharSequence[]{getString(R.string.nearby_by_gps), getString(R.string.nearby_by_address),
+                        getString(R.string.nearby_by_area, areaName.length() > 0 ? areaName : getString(R.string.nearby_area_fallback))}
+                : new CharSequence[]{getString(R.string.nearby_by_gps), getString(R.string.nearby_by_address)};
+        dismissOpenDialog();
+        openDialog = Dialogs.list(this, getString(R.string.nearby_where), items, new Dialogs.OnChoose() {
+            @Override public void onChoose(int i) {
+                if (i == 0) {
+                    showNearbyByGps();
+                } else if (i == 1) {
+                    AddressPicker.show(MainActivity.this, new AddressPicker.OnPick() {
+                        @Override public void onPick(AddressGeocoder.Result r) {
+                            if (isGone()) return;
+                            showNearbyList(r.lat, r.lon, r.label);
+                        }
+                    });
+                } else {
+                    showNearbyList(area[0], area[1], areaName);
+                }
+            }
+        });
+    }
+
+    /** בתי כנסת הקרובים למיקום הנוכחי של המכשיר (GPS). */
+    private void showNearbyByGps() {
         if (!LocationHelper.hasSupport(this)) {
             Toast.makeText(this, R.string.geo_gps_off, Toast.LENGTH_LONG).show();
             return;
@@ -221,7 +251,7 @@ public class MainActivity extends BaseActivity {
         nearbyLocator.locateOnce(new LocationHelper.Callback() {
             @Override public void onFix(android.location.Location l) {
                 if (isGone()) return;
-                showNearbyList(l.getLatitude(), l.getLongitude());
+                showNearbyList(l.getLatitude(), l.getLongitude(), null);
             }
             @Override public void onError(int msgRes) {
                 if (isGone()) return;
@@ -230,7 +260,8 @@ public class MainActivity extends BaseActivity {
         }, 30000);
     }
 
-    private void showNearbyList(double lat, double lon) {
+    /** place = שם המקום לכותרת (null = המיקום הנוכחי). */
+    private void showNearbyList(double lat, double lon, String place) {
         List<MinyanDataStore.ShulInfo> all;
         try {
             all = MinyanDataStore.listAllNational(this);
@@ -258,7 +289,9 @@ public class MainActivity extends BaseActivity {
             items[i] = si.name + " - " + d;
         }
         dismissOpenDialog();
-        openDialog = Dialogs.list(this, getString(R.string.nearby_title), items, new Dialogs.OnChoose() {
+        String title = place == null || place.length() == 0 ? getString(R.string.nearby_title)
+                : getString(R.string.nearby_title_place, place);
+        openDialog = Dialogs.list(this, title, items, new Dialogs.OnChoose() {
             @Override public void onChoose(int i) {
                 MinyanDataStore.ShulInfo si = top.get(i);
                 NavigationHelper.start(MainActivity.this, si.lat, si.lon, si.name);

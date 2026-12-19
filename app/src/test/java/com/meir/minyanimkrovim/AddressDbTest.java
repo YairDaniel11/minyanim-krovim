@@ -152,4 +152,17 @@ public class AddressDbTest {
         assertEquals("א", p.suf);
         assertEquals("בני ברק", p.city);
     }
+
+    /** כמו באפליקציה: כלי הבנייה פותח את הדחיסה של קבצי .gz ב-assets, ולכן המאגר חייב לקרוא גם קבצים לא דחוסים. */
+    @Test public void readsUncompressedFilesAsPackagedInTheApk() throws Exception {
+        AddressDb plain = new AddressDb(new AddressDb.Source() {
+            @Override public InputStream open(String name) throws IOException {
+                InputStream in = AddressDbTest.class.getResourceAsStream("/addrdb/" + name);
+                if (in == null) throw new FileNotFoundException(name);
+                return new java.util.zip.GZIPInputStream(in);
+            }
+        });
+        assertHit(plain.search("חזון איש 47 בני ברק").get(0), 32.08045, 34.83455, "point", "חזון איש");
+        assertTrue(plain.search("רבי עקיבא").size() > 0);
+    }
 }

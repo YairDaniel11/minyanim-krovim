@@ -524,8 +524,21 @@ final class AddressDb {
         Map<String, int[]> blocks = new LinkedHashMap<String, int[]>();
     }
 
+    /**
+     * פותח קובץ מהמאגר, דחוס או לא. באריזת ה-APK כלי הבנייה פותח את הדחיסה של קבצי .gz ב-assets ומוחק את הסיומת,
+     * ולכן באפליקציה הקבצים מגיעים לא דחוסים (ובבדיקות ובכלים - דחוסים). מזהים לפי שני הבתים הראשונים.
+     */
+    private InputStream openData(String name) throws IOException {
+        BufferedInputStream b = new BufferedInputStream(src.open(name), 8192);
+        b.mark(2);
+        int b0 = b.read(), b1 = b.read();
+        b.reset();
+        if (b0 == 0x1f && b1 == 0x8b) return new GZIPInputStream(b, 8192);
+        return b;
+    }
+
     private FileData readFile(String name) throws IOException {
-        InputStream in = new GZIPInputStream(new BufferedInputStream(src.open(name), 8192), 8192);
+        InputStream in = openData(name);
         byte[] raw;
         try {
             ByteArrayOutputStream bo = new ByteArrayOutputStream(64 * 1024);
@@ -634,7 +647,7 @@ final class AddressDb {
 
     private synchronized List<Settlement> index() throws IOException {
         if (index != null) return index;
-        InputStream in = new GZIPInputStream(new BufferedInputStream(src.open("index.tsv.gz"), 8192), 8192);
+        InputStream in = openData("index.tsv.gz");
         String text;
         try {
             ByteArrayOutputStream bo = new ByteArrayOutputStream(64 * 1024);
