@@ -533,6 +533,7 @@
     <string name="report_need_name">חסר שם בית הכנסת</string>
     <string name="report_need_place">צריך לקבוע מיקום: \"חיפוש הכתובת\" או \"המיקום שלי עכשיו\"</string>
     <string name="report_need_address">חסרה כתובת</string>
+    <string name="report_forbidden">בשם ובכתובת אי אפשר לכתוב קישור או מספר טלפון</string>
     <string name="report_need_time">צריך לפחות שעה אחת של תפילה</string>
     <string name="report_no_change">עוד לא שינית שום שעה</string>
     <string name="report_thanks">תודה! השעות יופיעו לכולם תוך כמה שעות.</string>

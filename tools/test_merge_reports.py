@@ -5,7 +5,7 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from merge_reports import clean_report, merge
+from merge_reports import LIMIT_SHUL, clean_report, merge, parse_sheet
 
 M = "weekday.mincha"
 
@@ -118,6 +118,38 @@ class T(unittest.TestCase):
                add(6, "a", 1, lat=48.8, lon=2.3, times=["16:20"]), add(7, "a", 1), {"r": 8}, row(9, "a", 1, shul="77", times=["16:20"])]
         self.assertEqual([clean_report(b) for b in bad[:8]], [None] * 8)
         self.assertEqual(run(bad)["shuls"], [])
+
+    @staticmethod
+    def sheet(*texts, cancel=None):
+        """תשובת gviz כמו שהיא מגיעה מהגיליון. כל דיווח בדקה אחרת, היום."""
+        import datetime
+        import json
+        n = datetime.datetime.now()
+        rows = [{"c": [{"v": "Date(%d,%d,%d,0,%d,5)" % (n.year, n.month - 1, n.day, i), "f": "x"}, {"v": t}, {"v": "x"} if i == cancel else None]} for i, t in enumerate(texts)]
+        table = {"cols": [{"id": "A", "label": "חותמת זמן", "type": "datetime"}, {"id": "B", "label": "דיווח", "type": "string"}, {"id": "C", "label": "לביטול"}], "rows": rows}
+        return "/*O_o*/\ngoogle.visualization.Query.setResponse(%s);" % json.dumps({"version": "0.6", "status": "ok", "table": table})
+
+    @staticmethod
+    def text(id, w="a", t="16:20", shul="45"):
+        return 'עדכון שעות: אוהל משה | {"kind":"update","id":"%s","w":"%s","shul":"%s","slots":{"%s":[{"t":"%s"}]}}' % (id, w, shul, M, t)
+
+    def test_sheet(self):
+        rows = parse_sheet(self.sheet("בדיקה", '{"kind":"בדיקה","id":"1234567890","slots":{}}', self.text("2000000001"), "{", self.text("2000000001", "b", "03:00"), self.text("7")))
+        self.assertEqual([r["r"] for r in rows], [2000000001])  # ניסיון, שבור, מזהה כפול ומזהה קצר - נזרקים
+        self.assertEqual(times(run(rows)), ["16:20"])
+
+    def test_sheet_cancel_and_limit(self):
+        self.assertEqual([r["r"] for r in parse_sheet(self.sheet(self.text("2000000001"), self.text("2000000002"), cancel=0))], [2000000002])
+        many = [self.text(str(2000000000 + i), "w%d" % i) for i in range(20)]
+        self.assertEqual(len(parse_sheet(self.sheet(*many))), LIMIT_SHUL)
+
+    def test_sheet_error(self):
+        with self.assertRaises(ValueError):
+            parse_sheet('x({"status":"error"});')
+
+    def test_notes_are_cleaned(self):
+        r = row(1, "a", 1, slots={M: [{"t": "16:20", "n": "גבאי 052-1234567 אולם www.a.com"}]})
+        self.assertEqual(clean_report(r)["slots"][M], [{"t": "16:20", "n": "גבאי אולם"}])
 
 
 if __name__ == "__main__":

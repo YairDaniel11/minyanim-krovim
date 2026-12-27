@@ -126,8 +126,8 @@ public class ReportActivity extends BaseActivity {
         JSONArray a = new JSONArray();
         for (Item i : list) {
             JSONObject o = new JSONObject().put("t", i.t);
-            String n = i.n.trim();
-            if (n.length() > 0) o.put("n", n.length() > 80 ? n.substring(0, 80) : n);
+            String n = ReportSender.cleanNote(i.n);
+            if (n.length() > 0) o.put("n", n);
             a.put(o);
         }
         return a;
@@ -470,6 +470,7 @@ public class ReportActivity extends BaseActivity {
                 if (shulName.length() < 2) { warn(R.string.report_need_name, etName); return; }
                 if (Double.isNaN(lat)) { warn(R.string.report_need_place, null); return; }
                 if (shulAddress.length() < 3) { warn(R.string.report_need_address, etAddress); return; }
+                if (ReportSender.forbidden(shulName) || ReportSender.forbidden(shulAddress)) { warn(R.string.report_forbidden, etName); return; }
                 if (!any) { warn(R.string.report_need_time, null); return; }
                 r.put("kind", "add").put("nusach", nusach).put("lat", lat).put("lon", lon);
             } else {
@@ -509,26 +510,23 @@ public class ReportActivity extends BaseActivity {
         final Handler main = new Handler(Looper.getMainLooper());
         new Thread(new Runnable() {
             @Override public void run() {
-                JSONObject answer = null;
                 IOException error = null;
-                try { answer = ReportSender.send(app, report); } catch (IOException e) { error = e; }
-                final JSONObject a = answer;
+                try { ReportSender.send(app, report); } catch (IOException e) { error = e; }
                 final IOException err = error;
                 main.post(new Runnable() {
                     @Override public void run() {
-                        if (a != null && a.optBoolean("ok")) {
+                        if (err == null) {
                             Toast.makeText(app, thanks, Toast.LENGTH_LONG).show();
                             if (!isGone()) finish();
                             return;
                         }
                         if (isGone()) { // המסך נסגר באמצע השליחה - לא מאבדים את הדיווח
-                            if (a == null) ReportSender.enqueue(app, report);
+                            ReportSender.enqueue(app, report);
                             return;
                         }
                         btnSend.setEnabled(true);
                         btnSend.setText(R.string.report_send);
-                        if (a != null) Toast.makeText(app, a.optString("error", getString(R.string.report_failed)), Toast.LENGTH_LONG).show();
-                        else offerLater(report, getString("closed".equals(err.getMessage()) ? R.string.report_not_open : R.string.report_no_net));
+                        offerLater(report, getString("closed".equals(err.getMessage()) ? R.string.report_not_open : R.string.report_no_net));
                     }
                 });
             }

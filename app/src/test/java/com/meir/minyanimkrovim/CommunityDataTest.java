@@ -64,9 +64,35 @@ public class CommunityDataTest {
         assertFalse(CommunityData.isOld("2026-12-01", c.getTimeInMillis()));
         assertTrue(CommunityData.isOld("2026-07-01", c.getTimeInMillis()));
         assertEquals("2026-12-27T00:00:00Z", CommunityData.readUpdated("{\n \"format\": 1,\n \"updated\": \"2026-12-27T00:00:00Z\","));
-        assertTrue(CommunityData.validEndpoint("https://script.google.com/macros/s/AKfy_b-1/exec"));
-        assertFalse(CommunityData.validEndpoint("https://example.com/macros/s/AKfy/exec"));
-        assertFalse(CommunityData.validEndpoint(""));
+        String id = "1FAIpQLSf_-0123456789";
+        JSONObject o = new JSONObject().put("form", id).put("entry", "123456").put("sheet", id);
+        assertArrayEquals(new String[]{id, "123456", id}, CommunityData.target(o));
+        assertNull(CommunityData.target(o.put("entry", "")));
+        assertNull(CommunityData.target(o.put("entry", "123456").put("form", "../../evil/x?aaaaaaaaaaaaa")));
+        assertNull(CommunityData.target(null));
+    }
+
+    @Test public void reportText() throws Exception {
+        JSONObject r = new JSONObject("{\"kind\":\"update\",\"shul\":\"45\",\"name\":\"אוהל {משה}\",\"address\":\"א\",\"slots\":{\"weekday.mincha\":[{\"t\":\"16:20\"}],\"friday.arvit\":[]}}");
+        ReportSender.prepare(r, "secret");
+        String id = r.getString("id"), w = r.getString("w");
+        assertTrue(id.matches("[1-9]\\d{9}"));
+        assertTrue(w.matches("[0-9a-f]{12}"));
+        ReportSender.prepare(r, "secret"); // שליחה חוזרת מהתור: אותו מזהה
+        assertEquals(id, r.getString("id"));
+        String t = ReportSender.text(r);
+        assertTrue(t, t.startsWith("עדכון שעות: אוהל משה, א; מנחה חול 16:20; ערבית שישי אין | {"));
+        assertEquals("45", new JSONObject(t.substring(t.indexOf('{'))).getString("shul"));
+        JSONObject other = new JSONObject().put("shul", "46");
+        ReportSender.prepare(other, "secret");
+        assertFalse(w.equals(other.getString("w")));
+    }
+
+    @Test public void noLinksOrPhones() {
+        assertTrue(ReportSender.forbidden("התקשרו 02-1234567"));
+        assertTrue(ReportSender.forbidden("www.a.com"));
+        assertFalse(ReportSender.forbidden("הרב קוק 5/12 ירושלים"));
+        assertEquals("גבאי אולם", ReportSender.cleanNote("גבאי 052-1234567 אולם www.a.com"));
     }
 
     @Test public void typedTimes() {

@@ -13,10 +13,12 @@
   * דיווח שזהה למקור הוא אישור: השעות וההערות של נדרים נשארות, ורק נרשם תאריך.
   * אם נדרים עצמם שינו את התפילה אחרי הדיווח - הנתון שלהם חדש יותר, והדיווח מפסיק לחול.
   * בית כנסת חדש נכנס מדיווח אחד. שם דומה באותו מקום = אותו בית כנסת, ולא כפילות.
+  * דיווח לא תקין (שעה, מיקום מחוץ לארץ, קישור או טלפון בשם) נזרק. עד LIMIT_SHUL דיווחים ביום לבית כנסת, ועד LIMIT_ALL בסך הכול.
   * יותר מ-MAX_CHANGES בתי כנסת שהשתנו בהרצה אחת = כנראה הצפה: לא כותבים כלום והפעולה נכשלת (GitHub שולח מייל).
 
 שימוש:  python tools/merge_reports.py [--reports קובץ.json] [--dir data]
-בלי --reports הדיווחים נקראים מהכתובת שבשדה "endpoint" ב-community.json (ריק = אין מה לעשות).
+הדיווחים נשלחים לטופס Google ונרשמים בגיליון שפתוח לצפייה; המזהים שלהם בשדות "form", "entry" ו-"sheet" ב-community.json.
+כל תשובה היא תקציר בעברית ואחריו JSON. לביטול: בגיליון, בעמודה שהכותרת שלה "לביטול", כותבים x בשורה (או מוחקים את השורה).
 תלויות: ספריית הסטנדרט בלבד. בדיקות: tools/test_merge_reports.py
 """
 import argparse
@@ -28,13 +30,16 @@ import re
 import sys
 import urllib.request
 
-ENDPOINT = re.compile(r"^https://script\.google\.com/macros/s/[\w-]+/exec$")
+SHEET = re.compile(r"^[\w-]{20,100}$")
 DAYS = ("weekday", "friday", "shabbat")
 PRAYERS = ("shacharit", "mincha", "arvit")
 SLOTS = [d + "." + p for d in DAYS for p in PRAYERS]
 WINDOW = datetime.timedelta(days=30)
 SAME_PLACE_KM = 0.08
 MAX_CHANGES = 150
+LIMIT_SHUL = 8
+LIMIT_ALL = 400
+KEEP = datetime.timedelta(days=400)
 STOP = {"בית", "כנסת", "הכנסת", "ביהכנ", "ביהכנס", "ביהמד", "בהמד", "מדרש", "המדרש", "קהילת", "מנין", "מניין", "עש", "שע", "של", "דחסידי", "חסידי"}
 ORIGINAL = "original"  # קול בעד הנתונים המקוריים
 
@@ -47,6 +52,12 @@ def clean_text(x, limit):
     if len(s) > limit or re.search(r"https?:|www\.|@|\.(com|net|org|co|il)\b", s, re.I) or re.search(r"\d[\d\s\-]{5,}\d", s):
         raise ValueError("text")
     return s
+
+
+def clean_note(x):
+    """הערה למניין. לעיתים היא מגיעה מנדרים ולא מהמדווח, ולכן מנקים ומקצרים במקום לדחות."""
+    s = re.sub(r"\S*(https?:|www\.|@|\.(com|net|org|co|il)\b)\S*", " ", str(x or ""), flags=re.I)
+    return clean_text(" ".join(re.sub(r"\d[\d\s\-]{5,}\d", " ", s).split())[:80], 80)
 
 
 def clean_time(x):
@@ -87,7 +98,7 @@ def clean_report(row):
                     return None
                 vals = {}
                 for o in items:
-                    vals.setdefault(clean_time(o["t"]), clean_text(o.get("n"), 80))
+                    vals.setdefault(clean_time(o["t"]), clean_note(o.get("n")))
                 r["slots"][k] = [{"t": a, "n": n} if n else a for a, n in sorted(vals.items(), key=lambda i: sort_key(i[0]))]
             if not r["slots"] or (r["kind"] == "add" and not any(r["slots"].values())):
                 return None
@@ -230,15 +241,53 @@ def load(path):
         return json.load(f)
 
 
-def fetch(endpoint):
-    if not ENDPOINT.match(endpoint):
-        sys.exit("ERROR: unexpected endpoint")
-    req = urllib.request.Request(endpoint + "?a=export", headers={"User-Agent": "minyanim-krovim-data-updater"})
+def parse_sheet(text):
+    """התשובה של gviz -> [{r, w, t, d}], בלי שורות שבוטלו, שאינן דיווח (למשל "בדיקה") או שמעבר למכסה."""
+    d = json.loads(text[text.index("{"):text.rindex("}") + 1])
+    if d.get("status") != "ok":
+        raise ValueError("sheet status: %s" % d.get("status"))
+    cols = [(c.get("label") or "").strip() for c in d["table"]["cols"]]
+    if len(cols) < 2:
+        raise ValueError("sheet columns")
+    cancel = [i for i, c in enumerate(cols) if "לביטול" in c]
+    rows, seen, per_day, per_shul = [], set(), {}, {}
+    for row in d["table"]["rows"]:
+        v = [(c or {}).get("v") for c in row["c"]]
+        try:
+            y, mo, *rest = [int(x) for x in re.match(r"^Date\(([\d, ]+)\)$", v[0]).group(1).split(",")]
+            t = datetime.datetime(y, mo + 1, *rest)
+            if len(v[1]) > 8000:
+                continue
+            o = json.loads(v[1][v[1].index("{"):])
+            if not re.match(r"^[1-9]\d{5,11}$", o["id"]) or o["id"] in seen:
+                continue
+            item = {"r": int(o["id"]), "w": str(o["w"]), "t": t.strftime("%Y-%m-%dT%H:%M:%S"), "d": o}
+        except (TypeError, ValueError, KeyError, AttributeError, IndexError):
+            continue
+        seen.add(o["id"])
+        if any(i < len(v) and str(v[i] if v[i] is not None else "").strip() for i in cancel) or not clean_report(item):
+            continue
+        if datetime.datetime.now() - t > KEEP:
+            continue
+        day = t.date()
+        per_day[day] = per_day.get(day, 0) + 1
+        per_shul[day, o.get("shul")] = per_shul.get((day, o.get("shul")), 0) + 1
+        if per_day[day] <= LIMIT_ALL and (not o.get("shul") or per_shul[day, o["shul"]] <= LIMIT_SHUL):
+            rows.append(item)
+    return rows
+
+
+def fetch(sheet):
+    if not SHEET.match(sheet):
+        sys.exit("ERROR: unexpected sheet id")
+    req = urllib.request.Request("https://docs.google.com/spreadsheets/d/%s/gviz/tq?tqx=out:json&headers=1" % sheet,
+                                 headers={"User-Agent": "minyanim-krovim-data-updater"})
     with urllib.request.urlopen(req, timeout=90) as f:
-        d = json.loads(f.read(20_000_000).decode("utf-8"))
-    if not d.get("ok") or not isinstance(d.get("rows"), list):
-        sys.exit("ERROR: the reports server did not return reports - keeping previous data")
-    return d["rows"]
+        text = f.read(30_000_000).decode("utf-8")
+    try:
+        return parse_sheet(text)
+    except (ValueError, KeyError) as e:
+        sys.exit("ERROR: could not read the reports sheet (%s) - keeping previous data" % e)
 
 
 def main():
@@ -250,10 +299,10 @@ def main():
     previous = load(path)
     if args.reports:
         rows = load(args.reports)["rows"]
-    elif previous.get("endpoint"):
-        rows = fetch(previous["endpoint"])
+    elif previous.get("sheet"):
+        rows = fetch(previous["sheet"])
     else:
-        print("no endpoint yet - nothing to do")
+        print("no sheet yet - nothing to do")
         return
     new = merge(load(os.path.join(args.dir, "minyanim-israel.json")), previous, rows)
     if new["shuls"] == previous.get("shuls") and new["expired"] == previous.get("expired"):
@@ -265,7 +314,8 @@ def main():
     if len(changed) > MAX_CHANGES:
         sys.exit("ERROR: %d synagogues changed at once - looks like a flood, keeping previous data" % len(changed))
     # "updated" נכתב ראשון: האפליקציה משווה לפיו בלי לפענח את כל הקובץ
-    doc = {"format": 1, "updated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "endpoint": previous.get("endpoint", "")}
+    doc = {"format": 1, "updated": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+    doc.update({k: previous.get(k, "") for k in ("form", "entry", "sheet")})
     doc.update(new)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(doc, f, ensure_ascii=False, indent=1)

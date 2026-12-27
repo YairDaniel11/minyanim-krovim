@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>עדכון בתי כנסת - מניינים קרובים</title>
 <!-- דיווחי משתמשים: עדכון שעות והוספת בית כנסת. קוד ES5 בלבד, כדי שיעבוד גם בדפדפן של אנדרואיד 4.4.
-     הדיווח נשלח לכתובת שב-data/community.json (הקליטה: tools/reports-server, הכללים: tools/merge_reports.py). -->
+     הדיווח נשלח לטופס Google שב-data/community.json, ונקרא משם פעם בשעה (הכללים: tools/merge_reports.py). -->
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; background: #F4FBF8; color: #171D1B; font: 16px/1.5 "Segoe UI", Arial, sans-serif; }
@@ -77,7 +77,7 @@
   var KINDS = [['fix', 'שעה קבועה'], ['שקיעה-', 'דקות לפני השקיעה'], ['שקיעה+', 'דקות אחרי השקיעה'], ['נץ-', 'דקות לפני הנץ'], ['נץ+', 'דקות אחרי הנץ']];
   var app = document.getElementById('app');
   var demo = window.MK_DEMO;            // תצוגה לדוגמה: נתונים מוטמעים, בלי שליחה
-  var shuls = [], endpoint = '';
+  var shuls = [], cfg = null;          // cfg: הטופס, השדה והגיליון; null = הקבלה עוד לא נפתחה
 
   // ---------------------------------------------------------------- כלים
 
@@ -119,6 +119,18 @@
     http('GET', RAW + name, null, function (o) {
       if (o) done(o); else http('GET', 'data/' + name, null, done);
     });
+  }
+
+  function digits(n) { var s = String(1 + Math.floor(Math.random() * 9)); while (s.length < n) s += Math.floor(Math.random() * 10); return s; }
+
+  /** טביעה של 53 סיביות (cyrb53). */
+  function hash(str) {
+    var a = 0xdeadbeef, b = 0x41c6ce57, i, c;
+    function mul(x, y) { return ((x & 0xffff) * y + ((((x >>> 16) * y) & 0xffff) << 16)) | 0; }
+    for (i = 0; i < str.length; i++) { c = str.charCodeAt(i); a = mul(a ^ c, 2654435761); b = mul(b ^ c, 1597334677); }
+    a = mul(a ^ (a >>> 16), 2246822507) ^ mul(b ^ (b >>> 13), 3266489909);
+    b = mul(b ^ (b >>> 16), 2246822507) ^ mul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
   }
 
   function device() {
@@ -369,19 +381,78 @@
     if (name) fAddr.value = '';
   }
 
+  /** מה שאסור בשם ובכתובת. אותה בדיקה שוב בגיטהאב. */
+  function forbidden(s) { return /https?:|www\.|@|\.(com|net|org|co|il)\b/i.test(s) || /\d[\d\s\-]{5,}\d/.test(s); }
+
+  function noteText(s) {
+    return s.replace(/\S*(https?:|www\.|@|\.(com|net|org|co|il)\b)\S*/gi, ' ').replace(/\d[\d\s\-]{5,}\d/g, ' ').replace(/[<>{}\\]/g, ' ').replace(/\s+/g, ' ').replace(/^ | $/g, '').slice(0, 80);
+  }
+
+  /** שורה אחת שאפשר להבין בגיליון, ואחריה הנתונים. */
+  function text(d) {
+    var kinds = { update: 'עדכון שעות', add: 'בית כנסת חדש', close: 'נסגר', revert: 'להחזיר למקור' }, out = [];
+    DAYS.forEach(function (x) { PRAYERS.forEach(function (p) {
+      var l = d.slots && d.slots[x[0] + '.' + p[0]];
+      if (l) out.push(p[1] + ' ' + x[1] + ' ' + (l.map(function (o) { return o.t; }).join(', ') || 'אין'));
+    }); });
+    return (kinds[d.kind] + ': ' + d.name + ', ' + d.address + (out.length ? '. ' + out.join('; ') : '')).replace(/[{}]/g, '') + ' | ' + JSON.stringify(d);
+  }
+
+  /** שולח בטופס נסתר (עובד בכל דפדפן). התשובה של Google לא נקראת מכאן, ולכן בודקים בגיליון שהדיווח הגיע. */
+  function post(value) {
+    var f = el('iframe', { name: 'mkpost', style: 'display:none' });
+    var form = el('form', { method: 'post', target: 'mkpost', style: 'display:none' }), v = el('input', { type: 'hidden', name: 'entry.' + cfg.entry });
+    form.setAttribute('action', 'https://docs.google.com/forms/d/e/' + cfg.form + '/formResponse');
+    form.setAttribute('accept-charset', 'UTF-8');
+    v.value = value;
+    form.appendChild(v);
+    document.body.appendChild(f);
+    document.body.appendChild(form);
+    form.submit();
+    setTimeout(function () { document.body.removeChild(form); document.body.removeChild(f); }, 40000);
+  }
+
+  function arrived(id, done) {
+    var tries = [2500, 3000, 4000, 6000, 8000], n = 0, finished = false;
+    function next() {
+      if (finished) return;
+      if (n === tries.length) { finished = true; done(false); return; }
+      setTimeout(function () {
+        var cb = 'mkcb' + id + '_' + n, s = document.createElement('script');
+        window[cb] = function (r) {
+          if (!finished && r && r.table && r.table.rows && r.table.rows.length) { finished = true; done(true); }
+        };
+        s.src = 'https://docs.google.com/spreadsheets/d/' + cfg.sheet + '/gviz/tq?headers=1&tqx=responseHandler:' + cb +
+          '&tq=' + encodeURIComponent("select A where B contains '\"id\":\"" + id + "\"'");
+        document.body.appendChild(s);
+        n++;
+        next();
+      }, tries[n]);
+    }
+    next();
+  }
+
   var busy = false;
   function send(d, msg, thanks) {
     if (busy) return;
     if (demo) { home(thanks + ' (תצוגה לדוגמה, לא נשלח דבר)'); return; }
-    if (!endpoint) { msg.textContent = 'קבלת הדיווחים עוד לא נפתחה. נסו שוב בקרוב.'; return; }
+    if (!cfg) { msg.textContent = 'קבלת הדיווחים עוד לא נפתחה. נסו שוב בקרוב.'; return; }
+    if (d.kind === 'add' && (forbidden(d.name) || forbidden(d.address))) { msg.textContent = 'בשם ובכתובת אי אפשר לכתוב קישור או מספר טלפון.'; return; }
     busy = true;
-    d.dev = device();
-    d.src = 'web';
-    msg.textContent = 'שולח…';
-    http('POST', endpoint, JSON.stringify(d), function (r) {
+    for (var k in d.slots || {}) d.slots[k].forEach(function (o) { if (o.n) o.n = noteText(o.n); });
+    d.id = digits(10);
+    // w מאפשר רק לספור כמה אנשים שונים דיווחו על אותו בית כנסת, ולא לקשר בין דיווחים של אותו אדם
+    d.w = hash(device() + '|' + (d.shul || d.lat.toFixed(3) + ',' + d.lon.toFixed(3)));
+    var value = text(d);
+    msg.innerHTML = '';
+    msg.textContent = 'שולח ובודק שהדיווח הגיע…';
+    post(value);
+    arrived(d.id, function (ok) {
       busy = false;
-      if (r && r.ok) home(thanks);
-      else msg.textContent = r && r.error ? r.error : 'השליחה לא הצליחה. בדקו את החיבור ונסו שוב. מה שכתבתם נשאר כאן.';
+      if (ok) { home(thanks); return; }
+      msg.innerHTML = '';
+      msg.appendChild(el('div', { text: 'לא הצלחנו לוודא שהדיווח הגיע. ייתכן שאין חיבור, או שהסינון חוסם את הטופס. מה שכתבתם נשאר כאן, ואפשר לנסות שוב או לשלוח בטופס עצמו:' }));
+      msg.appendChild(el('a', { href: 'https://docs.google.com/forms/d/e/' + cfg.form + '/viewform?usp=pp_url&entry.' + cfg.entry + '=' + encodeURIComponent(value), target: '_blank', rel: 'noopener', text: 'פתיחת הטופס, ושם לוחצים "שליחה"' }));
     });
   }
 
@@ -392,7 +463,7 @@
     if (!n || !n.shuls) { show([el('div', { className: 'msg', text: 'רשימת בתי הכנסת לא נטענה. בדקו את החיבור ורעננו את הדף.' })]); return; }
     data('community.json', function (c) {
       shuls = join(n, c);
-      if (c && /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(c.endpoint || '')) endpoint = c.endpoint;
+      if (c && /^[\w-]{20,100}$/.test(c.form || '') && /^[\w-]{20,100}$/.test(c.sheet || '') && /^\d{5,12}$/.test(c.entry || '')) cfg = c;
       home();
     });
   });

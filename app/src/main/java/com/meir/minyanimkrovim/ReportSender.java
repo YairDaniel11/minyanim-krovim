@@ -11,6 +11,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -18,8 +19,8 @@ import java.util.regex.Pattern;
 import javax.net.ssl.HttpsURLConnection;
 
 /**
- * שליחת דיווח של משתמש לקליטה (tools/reports-server). הכתובת מגיעה מ-community.json, ואין כאן מפתח או סוד.
- * לא נשלח שום פרט אישי: "dev" הוא מספר אקראי שנוצר כאן, רק כדי לספור אנשים שונים ולהגביל הצפה.
+ * שליחת דיווח של משתמש לטופס Google. מזהי הטופס והגיליון מגיעים מ-community.json, ואין כאן מפתח או סוד.
+ * לא נשלח שום פרט אישי: "dev" הוא מספר אקראי שנשאר במכשיר, ונשלחת רק טביעה שלו יחד עם בית הכנסת (prepare).
  * דיווח שלא נשלח בגלל הרשת נשמר בתור, ונשלח כשהאפליקציה נפתחת עם רשת.
  */
 final class ReportSender {
@@ -42,47 +43,93 @@ final class ReportSender {
         return d;
     }
 
-    /** התשובה של הקליטה: {"ok":true} או {"ok":false,"error":"..."}. IOException = לא הגיע. */
-    static JSONObject send(Context c, JSONObject report) throws IOException {
-        String endpoint = CommunityData.endpoint(c);
-        if (endpoint.length() == 0) throw new IOException("closed");
+    /**
+     * שולח דיווח לטופס. חוזר בשקט רק כשידוע שהדיווח נרשם; IOException = לא הגיע ("closed" = הקבלה עוד לא נפתחה).
+     * המזהה נשמר בתוך report, ולכן שליחה חוזרת של אותו דיווח לא נספרת פעמיים.
+     */
+    static void send(Context c, JSONObject report) throws IOException {
+        String[] to = CommunityData.target(CommunityData.load(c));
+        if (to == null) throw new IOException("closed");
+        String body;
         try {
-            JSONObject o = new JSONObject(report.toString());
-            o.put("dev", device(c));
-            o.put("src", "app");
-            return post(endpoint, o.toString());
+            prepare(report, device(c));
+            body = "entry." + to[1] + "=" + URLEncoder.encode(text(report), "UTF-8");
         } catch (JSONException e) {
             throw new IOException("json");
         }
-    }
-
-    private static JSONObject post(String endpoint, String body) throws IOException, JSONException {
-        HttpsURLConnection conn = open(endpoint);
-        conn.setInstanceFollowRedirects(false);
-        String next;
+        HttpsURLConnection conn = open("https://docs.google.com/forms/d/e/" + to[0] + "/formResponse");
         try {
             conn.setRequestMethod("POST");
             conn.setDoOutput(true);
-            conn.setRequestProperty("Content-Type", "text/plain;charset=utf-8");
+            conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8");
             conn.getOutputStream().write(body.getBytes("UTF-8"));
             int code = conn.getResponseCode();
-            if (code == 200) return new JSONObject(read(conn));
-            next = conn.getHeaderField("Location");
-            if (code != 302 || next == null || !next.startsWith("https://script.googleusercontent.com/")) throw new DataDownloader.HttpStatusException(code);
+            if (code != 200) throw new DataDownloader.HttpStatusException(code);
+            if (read(conn).contains("form_confirm")) return; // הקישור "שליחת תשובה נוספת" בדף האישור
         } finally {
             conn.disconnect();
         }
-        // הסקריפט כבר רץ, והתשובה שלו מחכה בכתובת השנייה. אם היא לא נפתחת, הדיווח עצמו כבר נקלט
-        conn = open(next);
+        // דף לא מוכר (למשל בלי הקישור הזה, או דף חסימה): בודקים בגיליון אם הדיווח נרשם
+        String q = "select A where B contains '\"id\":\"" + report.optString("id") + "\"'";
+        conn = open("https://docs.google.com/spreadsheets/d/" + to[2] + "/gviz/tq?headers=1&tqx=out:json&tq=" + URLEncoder.encode(q, "UTF-8"));
         try {
-            if (conn.getResponseCode() == 200) return new JSONObject(read(conn));
-        } catch (IOException ignored) {
-        } catch (JSONException ignored) {
+            if (conn.getResponseCode() == 200 && read(conn).contains("\"rows\":[{")) return;
         } finally {
             conn.disconnect();
         }
-        return new JSONObject().put("ok", true);
+        throw new IOException("unconfirmed");
     }
+
+    // ---------------------------------------------------------------- תוכן הדיווח (לוגיקה טהורה)
+
+    /** מוסיף מזהה אקראי לדיווח, ו-w: מאפשר רק לספור אנשים שונים על אותו בית כנסת, ולא לקשר בין דיווחים של אותו אדם. */
+    static void prepare(JSONObject r, String device) throws JSONException {
+        if (r.has("id")) return;
+        java.util.Random rnd = new java.util.Random();
+        StringBuilder id = new StringBuilder().append(1 + rnd.nextInt(9));
+        while (id.length() < 10) id.append(rnd.nextInt(10));
+        String place = r.has("shul") ? r.getString("shul") : String.format(java.util.Locale.US, "%.3f,%.3f", r.getDouble("lat"), r.getDouble("lon"));
+        StringBuilder w = new StringBuilder();
+        try {
+            byte[] h = java.security.MessageDigest.getInstance("SHA-256").digest((device + "|" + place).getBytes("UTF-8"));
+            for (int i = 0; i < 6; i++) w.append(String.format(java.util.Locale.US, "%02x", h[i]));
+        } catch (Exception e) {
+            throw new JSONException("w");
+        }
+        r.put("id", id.toString()).put("w", w.toString());
+    }
+
+    /** שורה אחת שאפשר להבין בגיליון, ואחריה הנתונים (merge_reports.py קורא מה-"{" הראשון). */
+    static String text(JSONObject r) {
+        String kind = r.optString("kind");
+        String s = ("update".equals(kind) ? "עדכון שעות" : "add".equals(kind) ? "בית כנסת חדש" : "close".equals(kind) ? "נסגר" : "להחזיר למקור")
+                + ": " + r.optString("name") + ", " + r.optString("address");
+        String[][] days = {{"weekday", "חול"}, {"friday", "שישי"}, {"shabbat", "שבת"}}, prayers = {{"shacharit", "שחרית"}, {"mincha", "מנחה"}, {"arvit", "ערבית"}};
+        JSONObject slots = r.optJSONObject("slots");
+        for (String[] d : days) for (String[] p : prayers) {
+            JSONArray a = slots == null ? null : slots.optJSONArray(d[0] + "." + p[0]);
+            if (a == null) continue;
+            s += "; " + p[1] + " " + d[1];
+            if (a.length() == 0) s += " אין";
+            for (int i = 0; i < a.length(); i++) s += (i == 0 ? " " : ", ") + a.optJSONObject(i).optString("t");
+        }
+        return s.replaceAll("[{}]", "") + " | " + r;
+    }
+
+    /** קישור, מייל או טלפון - אסורים בשם ובכתובת. אותה בדיקה שוב ב-merge_reports.py. */
+    static boolean forbidden(String s) {
+        return LINK.matcher(s).find() || PHONE.matcher(s).find();
+    }
+
+    static String cleanNote(String s) {
+        String t = PHONE.matcher(LINK_WORD.matcher(s).replaceAll(" ")).replaceAll(" ").replaceAll("[<>{}\\\\]", " ").replaceAll("\\s+", " ").trim();
+        return t.length() > 80 ? t.substring(0, 80) : t;
+    }
+
+    private static final String LINK_RE = "(?:https?:|www\\.|@|\\.(?:com|net|org|co|il)\\b)";
+    private static final Pattern LINK = Pattern.compile(LINK_RE, Pattern.CASE_INSENSITIVE);
+    private static final Pattern LINK_WORD = Pattern.compile("\\S*" + LINK_RE + "\\S*", Pattern.CASE_INSENSITIVE);
+    private static final Pattern PHONE = Pattern.compile("\\d[\\d\\s\\-]{5,}\\d");
 
     private static HttpsURLConnection open(String address) throws IOException {
         HttpsURLConnection conn = (HttpsURLConnection) new URL(address).openConnection();
@@ -98,7 +145,7 @@ final class ReportSender {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buf = new byte[4096];
         int n;
-        while ((n = in.read(buf)) > 0 && out.size() < 100000) out.write(buf, 0, n);
+        while ((n = in.read(buf)) > 0 && out.size() < 1000000) out.write(buf, 0, n);
         return out.toString("UTF-8");
     }
 
@@ -120,7 +167,7 @@ final class ReportSender {
         return queue(c).length() > 0 && (now < last || now - last > 10 * 60 * 1000L);
     }
 
-    /** שולח את מה שמחכה. מחוט רקע. דיווח שהקליטה דחתה לגמרי נמחק; עומס או בעיית רשת - נשאר לפעם הבאה. */
+    /** שולח את מה שמחכה. מחוט רקע. מה שלא נרשם נשאר לפעם הבאה. */
     static void flush(Context c) {
         if (!shouldRetry(c)) return;
         prefs(c).edit().putLong(KEY_TRY, System.currentTimeMillis()).apply();
@@ -130,8 +177,7 @@ final class ReportSender {
             JSONObject first = q.optJSONObject(0);
             if (first != null) {
                 try {
-                    JSONObject r = send(c, first);
-                    if (!r.optBoolean("ok") && r.optBoolean("retry")) return;
+                    send(c, first);
                 } catch (IOException e) {
                     return;
                 }

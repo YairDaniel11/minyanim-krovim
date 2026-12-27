@@ -35,7 +35,6 @@ public final class CommunityData {
     /** עדכון ישן מזה מוצג עם "כדאי לוודא" (השעות משתנות בין קיץ לחורף). */
     static final int OLD_DAYS = 90;
     private static final Pattern UPDATED = Pattern.compile("\"updated\"\\s*:\\s*\"([^\"]+)\"");
-    private static final Pattern ENDPOINT = Pattern.compile("https://script\\.google\\.com/macros/s/[\\w-]+/exec");
     private static volatile boolean running;
 
     private CommunityData() { }
@@ -117,7 +116,12 @@ public final class CommunityData {
         return m.find() ? m.group(1) : "";
     }
 
-    static boolean validEndpoint(String s) { return s != null && ENDPOINT.matcher(s).matches(); }
+    /** {form, entry, sheet} - טופס Google שאליו נשלחים דיווחים והגיליון שלו; null אם הקבלה עוד לא נפתחה. */
+    static String[] target(JSONObject o) {
+        if (o == null) return null;
+        String f = o.optString("form", ""), e = o.optString("entry", ""), s = o.optString("sheet", "");
+        return f.matches("[\\w-]{20,100}") && e.matches("\\d{5,12}") && s.matches("[\\w-]{20,100}") ? new String[]{f, e, s} : null;
+    }
 
     // ---------------------------------------------------------------- קבצים
 
@@ -150,13 +154,6 @@ public final class CommunityData {
     static String key(Context c) {
         File f = c.getFileStreamPath(FILE);
         return f.exists() ? f.lastModified() + ":" + f.length() : "-";
-    }
-
-    /** הכתובת שאליה נשלחים דיווחים, או "" אם הקבלה עוד לא נפתחה. */
-    static String endpoint(Context c) {
-        JSONObject o = load(c);
-        String e = o == null ? "" : o.optString("endpoint", "");
-        return validEndpoint(e) ? e : "";
     }
 
     /** מוריד ושומר אם חדש יותר. לקרוא מחוט רקע. מחזיר true אם נשמר. */

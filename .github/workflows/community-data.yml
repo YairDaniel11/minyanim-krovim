@@ -2,7 +2,7 @@ name: Community reports
 
 # פעם בשעה: קורא את דיווחי המשתמשים שהתקבלו ובונה מהם את data/community.json (הכללים: tools/merge_reports.py).
 # הקובץ ב-main הוא מה שהאפליקציה והאתר קוראים. אין אישור ידני; לביטול דיווח מסמנים את השורה שלו בגיליון.
-# כל עוד "endpoint" ב-community.json ריק, אין מה לקרוא והפעולה לא עושה כלום.
+# כל עוד "sheet" ב-community.json ריק, אין מה לקרוא והפעולה לא עושה כלום.
 on:
   schedule:
     - cron: "23 * * * *"
