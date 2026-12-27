@@ -334,14 +334,28 @@ public class MainActivity extends BaseActivity {
 
     private void showMainMenu() {
         CharSequence[] items = {getString(R.string.btn_zmanim), getString(R.string.menu_nearby_shuls),
-                getString(R.string.alarms_title), getString(R.string.btn_settings)};
+                getString(R.string.alarms_title), getString(R.string.report_menu), getString(R.string.btn_settings)};
         dismissOpenDialog();
         openDialog = Dialogs.list(this, getString(R.string.menu_more), items, new Dialogs.OnChoose() {
             @Override public void onChoose(int i) {
                 if (i == 0) startActivity(new Intent(MainActivity.this, ZmanimActivity.class));
                 else if (i == 1) showNearbyShuls();
                 else if (i == 2) startActivity(new Intent(MainActivity.this, AlarmsActivity.class));
+                else if (i == 3) showReportMenu();
                 else startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+            }
+        });
+    }
+
+    private void showReportMenu() {
+        CharSequence[] items = {getString(R.string.report_menu_update), getString(R.string.report_menu_add)};
+        dismissOpenDialog();
+        openDialog = Dialogs.list(this, getString(R.string.report_menu), items, new Dialogs.OnChoose() {
+            @Override public void onChoose(int i) {
+                if (i == 1) startActivity(new Intent(MainActivity.this, ReportActivity.class));
+                else startActivity(new Intent(MainActivity.this, ShulListActivity.class)
+                        .putExtra(ShulListActivity.EXTRA_MODE, ShulListActivity.MODE_PICK_CENTER)
+                        .putExtra(ShulListActivity.EXTRA_FOR_REPORT, true));
             }
         });
     }
@@ -479,6 +493,9 @@ public class MainActivity extends BaseActivity {
         handler.postDelayed(refreshRunnable, firstLoadDone ? 0 : 60);
         firstLoadDone = true;
         checkForUpdate();
+        CommunityData.auto(this, new Runnable() { // עדכוני משתמשים חדשים, ודיווחים שמחכים לשליחה
+            @Override public void run() { if (!isGone()) refresh(); }
+        });
     }
 
     @Override
@@ -741,6 +758,7 @@ public class MainActivity extends BaseActivity {
             sb.append(e.shulId).append('#').append(e.shulName).append('~').append(e.nusach).append('~').append(e.prayerLabel(this))
                     .append('~').append(e.timeLabel()).append('~').append(highlighted != null && highlighted.contains(e))
                     .append('~').append(favFlags[i]).append('~').append(tags[i])
+                    .append('~').append(e.communityDate)
                     .append('~').append(changes[i] == null ? "" : changes[i].type + changes[i].oldTime).append(';');
         }
         String signature = sb.toString();
@@ -845,7 +863,13 @@ public class MainActivity extends BaseActivity {
             boolean isHighlighted = highlighted != null && highlighted.contains(entry);
 
             tvName.setText(entry.shulName);
-            android.text.SpannableString line = new android.text.SpannableString(prefix + timeText);
+            // שעה שהגיעה ממשתמשים מסומנת בשורה משלה (לא בצ'יפ, כדי לא לקצר את שם בית הכנסת)
+            String byUsers = entry.communityDate == null ? "" : "\n" + getString(R.string.community_updated);
+            android.text.SpannableString line = new android.text.SpannableString(prefix + timeText + byUsers);
+            if (byUsers.length() > 0) {
+                line.setSpan(new android.text.style.ForegroundColorSpan(amberStar()), line.length() - byUsers.length(), line.length(),
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
             // השעה בצבע רגיל; האדום רק בשורת הסטטוס ("עוד X דקות") ובפס/תג
             tvPrayer.setText(line);
             if (nowMinutes >= 0) {
@@ -1326,6 +1350,15 @@ public class MainActivity extends BaseActivity {
                 lsb.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), st, lsb.length(),
                         android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
+            if (e.communityDate != null) {
+                int cs = lsb.length() + 1;
+                lsb.append("\n").append(getString(CommunityData.isOld(e.communityDate, AppClock.nowMillis())
+                        ? R.string.community_updated_old : R.string.community_updated_on, CommunityData.shortDate(e.communityDate)));
+                lsb.setSpan(new android.text.style.ForegroundColorSpan(amberStar()), cs, lsb.length(),
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                lsb.setSpan(new android.text.style.RelativeSizeSpan(14f / 15f), cs, lsb.length(),
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
             line.setText(lsb);
             line.setTextSize(15);
             line.setPadding(0, Dialogs.dp(this, 6), 0, Dialogs.dp(this, 6));
@@ -1413,6 +1446,17 @@ public class MainActivity extends BaseActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         flp.setMargins(0, Dialogs.dp(this, 10), 0, 0);
         box.addView(bFav, flp);
+
+        // דיווח על שעות: רק לבית כנסת מהנתונים הארציים (לקובץ אישי אין מה לדווח)
+        if (navShul != null && clicked.shulId.length() > 0) {
+            Button bReport = Dialogs.button(this, getString(R.string.report_btn), false);
+            bReport.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View v) {
+                    startActivity(new Intent(MainActivity.this, ReportActivity.class).putExtra(ReportActivity.EXTRA_SHUL_ID, navShul.id));
+                }
+            });
+            box.addView(bReport, flp);
+        }
 
         LinearLayout buttons = new LinearLayout(this);
         buttons.setOrientation(LinearLayout.HORIZONTAL);

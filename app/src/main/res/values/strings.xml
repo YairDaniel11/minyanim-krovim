@@ -471,4 +471,77 @@
     <string name="net_off_search">הגדרת האינטרנט כבויה, ולכן אי אפשר לחפש ברשת. אפשר להפעיל אותה בהגדרות</string>
     <string name="walk_load_failed">מאגר ההליכה האופליין לא נטען (%1$s)</string>
     <string name="walk_outside_area">המוצא או היעד מחוץ לערים המכוסות במאגר האופליין (בני ברק, ירושלים, בית שמש, מודיעין עילית, ביתר עילית, אלעד, אשדוד, פתח תקווה). בנקודות אחרות ההוראות יגיעו מהאינטרנט</string>
+    <!-- דיווחי משתמשים (ReportActivity) ועדכונים שהגיעו מהם (CommunityData) -->
+    <string name="community_updated">עודכן ע\"י המשתמשים</string>
+    <string name="community_updated_on">עודכן ע\"י המשתמשים %1$s</string>
+    <string name="community_updated_old">עודכן ע\"י המשתמשים %1$s, כדאי לוודא</string>
+    <string name="report_menu">דיווח על בית כנסת</string>
+    <string name="report_menu_update">עדכון שעות של בית כנסת</string>
+    <string name="report_menu_add">הוספת בית כנסת חסר</string>
+    <string name="report_btn">דיווח על שעות לא נכונות</string>
+    <string name="report_pick_summary">%1$d בתי כנסת. לוחצים על בית הכנסת שרוצים לעדכן.</string>
+    <string name="report_title_update">עדכון שעות</string>
+    <string name="report_title_add">בית כנסת חסר</string>
+    <string name="report_only_changes">מתקנים רק את מה שהשתנה, ולוחצים \"שליחה\".</string>
+    <string name="report_day_weekday">חול</string>
+    <string name="report_day_friday">שישי</string>
+    <string name="report_day_shabbat">שבת</string>
+    <string name="report_name">שם בית הכנסת</string>
+    <string name="report_name_hint">למשל: אוהל משה</string>
+    <string name="report_address">כתובת</string>
+    <string name="report_address_hint">רחוב, מספר ועיר</string>
+    <string name="report_find_address">חיפוש הכתובת</string>
+    <string name="report_my_location">המיקום שלי עכשיו</string>
+    <string name="report_place_missing">המיקום עוד לא נקבע</string>
+    <string name="report_place_set">המיקום נקבע</string>
+    <string name="report_already_here">כבר רשומים כאן. אם זה אחד מהם, לוחצים עליו ומעדכנים:</string>
+    <string name="report_nusach">נוסח</string>
+    <string name="report_nusach_is">נוסח: %1$s</string>
+    <string name="report_unknown">לא ידוע</string>
+    <string-array name="report_nusach">
+        <item>לא ידוע</item>
+        <item>אשכנז</item>
+        <item>ספרד</item>
+        <item>עדות המזרח</item>
+        <item>תימן</item>
+        <item>חב\"ד</item>
+        <item>משולב</item>
+    </string-array>
+    <string name="report_add_time">הוספת שעה ל%1$s</string>
+    <string name="report_edit">שינוי</string>
+    <string name="report_delete">מחיקה</string>
+    <string name="report_kind">איך נקבעת השעה?</string>
+    <string name="report_kind_fixed">שעה קבועה</string>
+    <string name="report_kind_before_sunset">דקות לפני השקיעה</string>
+    <string name="report_kind_after_sunset">דקות אחרי השקיעה</string>
+    <string name="report_kind_before_sunrise">דקות לפני הנץ</string>
+    <string name="report_kind_after_sunrise">דקות אחרי הנץ</string>
+    <string name="report_time_hint">שעה, למשל 1930</string>
+    <string name="report_minutes_hint">כמה דקות, למשל 15</string>
+    <string name="report_note_hint">הערה, לא חובה</string>
+    <string name="report_time_bad">השעה לא ברורה. כותבים כך: 1930 או 19:30</string>
+    <string name="report_minutes_bad">צריך לכתוב כמה דקות, עד 180</string>
+    <string name="report_ok">אישור</string>
+    <string name="report_yes">כן</string>
+    <string name="report_send">שליחה</string>
+    <string name="report_sending">שולח…</string>
+    <string name="report_closed">בית הכנסת נסגר</string>
+    <string name="report_closed_ask">לדווח שבית הכנסת נסגר? הוא יוסר אחרי שעוד אדם ידווח על כך.</string>
+    <string name="report_revert">להחזיר לשעות המקוריות</string>
+    <string name="report_revert_ask">להחזיר את השעות של נדרים פלוס במקום עדכוני המשתמשים?</string>
+    <string name="report_privacy">הדיווח נכנס לבד ומסומן \"עודכן ע\"י המשתמשים\". לא נשלחים שם, טלפון או מיקום של המדווח.</string>
+    <string name="report_need_name">חסר שם בית הכנסת</string>
+    <string name="report_need_place">צריך לקבוע מיקום: \"חיפוש הכתובת\" או \"המיקום שלי עכשיו\"</string>
+    <string name="report_need_address">חסרה כתובת</string>
+    <string name="report_need_time">צריך לפחות שעה אחת של תפילה</string>
+    <string name="report_no_change">עוד לא שינית שום שעה</string>
+    <string name="report_thanks">תודה! השעות יופיעו לכולם תוך כמה שעות.</string>
+    <string name="report_thanks_deleted">תודה! השעות יופיעו לכולם תוך כמה שעות. תפילה שנמחקה תיעלם אחרי שעוד אדם ידווח עליה.</string>
+    <string name="report_thanks_simple">תודה! הדיווח התקבל.</string>
+    <string name="report_failed">השליחה לא הצליחה. נסו שוב.</string>
+    <string name="report_no_net">השליחה לא הצליחה. לשמור את הדיווח ולשלוח אותו לבד כשיהיה חיבור?</string>
+    <string name="report_net_off">הגדרת האינטרנט באפליקציה כבויה. לשמור את הדיווח ולשלוח אותו כשתופעל?</string>
+    <string name="report_not_open">קבלת הדיווחים עוד לא נפתחה. לשמור את הדיווח ולשלוח אותו לבד כשתיפתח?</string>
+    <string name="report_save_later">לשמור</string>
+    <string name="report_saved">נשמר. הדיווח יישלח כשהאפליקציה תיפתח עם חיבור.</string>
 </resources>

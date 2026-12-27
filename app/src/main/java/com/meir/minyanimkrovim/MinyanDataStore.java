@@ -211,16 +211,17 @@ public class MinyanDataStore {
         String dl = downloadedGenerated(context);
         boolean useDownloaded = dl.length() > 0 && dl.compareTo(embeddedGenerated(context)) > 0;
         File f = context.getFileStreamPath(NATIONAL_FILE);
-        return useDownloaded ? "dl:" + f.lastModified() + ":" + f.length() : "asset";
+        return (useDownloaded ? "dl:" + f.lastModified() + ":" + f.length() : "asset") + "|" + CommunityData.key(context);
     }
 
     private static synchronized JSONObject readNationalRoot(Context context) throws IOException, JSONException {
         String key = nationalKey(context);
-        boolean useDownloaded = !"asset".equals(key);
+        boolean useDownloaded = !key.startsWith("asset");
         File f = context.getFileStreamPath(NATIONAL_FILE);
         if (cachedNational != null && key.equals(cachedNationalKey)) return cachedNational;
         InputStream in = useDownloaded ? new java.io.FileInputStream(f) : context.getAssets().open(NATIONAL_ASSET);
         JSONObject root = new JSONObject(readAll(in));
+        CommunityData.apply(root, CommunityData.load(context)); // עדכוני המשתמשים מעל הנתונים של נדרים
         cachedNational = root;
         cachedNationalKey = key;
         return root;
@@ -301,6 +302,16 @@ public class MinyanDataStore {
             if (si != null) out.add(si);
         }
         return out;
+    }
+
+    /** בית הכנסת עם המזהה הזה (כולל עדכוני המשתמשים), או null. לקריאה בלבד - זה העותק שב-cache. */
+    static JSONObject findNational(Context context, String id) throws IOException, JSONException {
+        JSONArray shuls = readNationalRoot(context).optJSONArray("shuls");
+        for (int i = 0; shuls != null && i < shuls.length(); i++) {
+            JSONObject s = shuls.optJSONObject(i);
+            if (s != null && id.equals(s.optString("id"))) return s;
+        }
+        return null;
     }
 
     /** בתי הכנסת שברדיוס מהאזור שנבחר (כולל אלה שסומנו להתעלמות), ממוינים לפי מרחק. */
@@ -388,6 +399,7 @@ public class MinyanDataStore {
         kb.append(useFile ? personalKey(context) + ":" + referenceDate.get(Calendar.YEAR) + "/"
                 + referenceDate.get(Calendar.DAY_OF_YEAR) : "-").append('|');
         if (useNational) {
+            kb.append(referenceDate.get(Calendar.YEAR)).append('/').append(referenceDate.get(Calendar.DAY_OF_YEAR)).append(':');
             kb.append(nationalKey(context)).append(':').append(center[0]).append(',').append(center[1])
                     .append(':').append(radius).append(':').append(new java.util.TreeSet<String>(hidden));
         } else {
@@ -403,8 +415,8 @@ public class MinyanDataStore {
             appendShuls(result, root, computeSunTimes(root, referenceDate), null, 0, null);
         }
         if (useNational) {
-            // בנתונים הארציים כל השעות קבועות - שקיעה/נץ לא נחוצים
-            appendShuls(result, readNationalRoot(context), null, center, radius, hidden);
+            // בנתונים של נדרים כל השעות קבועות; משתמשים יכולים לעדכן גם "שקיעה-15", ומחשבים לפי מרכז האזור
+            appendShuls(result, readNationalRoot(context), SunTimes.compute(center[0], center[1], referenceDate), center, radius, hidden);
         }
         cachedResult = result;
         cachedResultKey = key;
@@ -425,9 +437,16 @@ public class MinyanDataStore {
             JSONObject prayers = shul.optJSONObject("prayers");
             if (prayers == null) continue;
 
+            int first = out.size();
             addDayType(out, prayers.optJSONObject("weekday"), id, name, nusach, "weekday", sun);
             addDayType(out, prayers.optJSONObject("friday"), id, name, nusach, "friday", sun);
             addDayType(out, prayers.optJSONObject("shabbat"), id, name, nusach, "shabbat", sun);
+            JSONObject dates = shul.optJSONObject("cu");
+            for (int j = first; dates != null && j < out.size(); j++) {
+                MinyanEntry e = out.get(j);
+                String d = dates.optString(e.dayType + "." + e.prayerType, "");
+                if (d.length() > 0) e.communityDate = d;
+            }
         }
     }
 

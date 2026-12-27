@@ -1,0 +1,37 @@
+name: Community reports
+
+# פעם בשעה: קורא את דיווחי המשתמשים שהתקבלו ובונה מהם את data/community.json (הכללים: tools/merge_reports.py).
+# הקובץ ב-main הוא מה שהאפליקציה והאתר קוראים. אין אישור ידני; לביטול דיווח מסמנים את השורה שלו בגיליון.
+# כל עוד "endpoint" ב-community.json ריק, אין מה לקרוא והפעולה לא עושה כלום.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: community-data
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read reports and merge
+        run: python3 tools/merge_reports.py
+
+      # push מתוך Actions לא מפעיל את build.yml, ולכן דיווח לא מפרסם גרסת אפליקציה
+      - name: Commit if changed
+        run: |
+          git diff --quiet -- data/community.json && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/community.json
+          git commit -m "עדכוני משתמשים"
+          git pull --rebase
+          git push

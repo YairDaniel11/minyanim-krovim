@@ -9,6 +9,9 @@ public class MinyanEntry {
     public final int minutesOfDay;   // 0-1439
     public final String note;        // תיאור הלכתי נלווה (למשל "נץ החמה") - עשוי להיות null
 
+    /** תאריך (YYYY-MM-DD) שבו משתמשים עדכנו או אישרו את השעות של התפילה הזו; null = הנתון המקורי. */
+    String communityDate;
+
     /** מזהה בית הכנסת (id מהנתונים הארציים); "" בקובץ אישי בלי id - אז מזהים לפי שם. */
     public final String shulId;
 

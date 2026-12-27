@@ -73,6 +73,7 @@ public class ChangeTracker {
     /** שינוי אחרון (פחות מ-7 ימים) לרשומה, או null. רשומות בלי shulId (קובץ אישי) - תמיד null. */
     public static EntryChange getChangeFor(Context ctx, MinyanEntry e) {
         if (e == null || e.shulId == null || e.shulId.length() == 0) return null;
+        if (e.communityDate != null) return null; // השעה הגיעה ממשתמשים, והמעקב כאן הוא על הנתונים של נדרים
         Change c = recentMap(ctx).get(e.shulId + "|" + e.prayerType + "|" + e.dayType);
         if (c == null) return null;
         String t = fmt(e.minutesOfDay);

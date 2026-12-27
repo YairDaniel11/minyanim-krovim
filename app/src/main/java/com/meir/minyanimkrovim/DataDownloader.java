@@ -44,7 +44,9 @@ public class DataDownloader {
             public void run() {
                 try {
                     String json = fetch(DATA_URL);
-                    final boolean updated = MinyanDataStore.saveDownloadedNational(app, json);
+                    boolean saved = MinyanDataStore.saveDownloadedNational(app, json);
+                    try { saved |= CommunityData.download(app); } catch (IOException ignored) { } // עדכוני המשתמשים: תוספת, לא תנאי
+                    final boolean updated = saved;
                     final String gen = MinyanDataStore.nationalGenerated(app);
                     main.post(new Runnable() { @Override public void run() { cb.onSuccess(updated, gen); } });
                 } catch (final Exception e) {
@@ -56,14 +58,9 @@ public class DataDownloader {
         }, "data-download").start();
     }
 
-    private static String fetch(String address) throws IOException {
+    static String fetch(String address) throws IOException {
         HttpsURLConnection conn = (HttpsURLConnection) new URL(address).openConnection();
-        // אנדרואיד 4.x: TLS 1.2 קיים אבל כבוי כברירת מחדל, ו-GitHub דורש אותו
-        if (Build.VERSION.SDK_INT < 21) {
-            try {
-                conn.setSSLSocketFactory(new Tls12SocketFactory());
-            } catch (Exception ignored) { }
-        }
+        Tls.prepare(conn); // אנדרואיד 4.4 עד 7
         conn.setConnectTimeout(15000);
         conn.setReadTimeout(30000);
         conn.setRequestProperty("User-Agent", "minyanim-krovim-app");
