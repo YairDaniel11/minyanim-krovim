@@ -204,7 +204,7 @@
       note ? el('div', { className: 'msg ok', text: note }) : null,
       el('button', { className: 'big main', text: 'עדכון שעות של בית כנסת', on: function () { pick(''); } }),
       el('button', { className: 'big', text: 'הוספת בית כנסת חסר', on: function () { add(''); } }),
-      el('p', { className: 'dim', text: 'הדיווח נכנס לבד, בלי אישור, ומופיע באפליקציה עם הכיתוב "עודכן ע"י המשתמשים". לא נשמרים שם, טלפון או כתובת של המדווח.' })
+      el('p', { className: 'dim', text: 'הדיווחים יופיעו בגרסה הבאה של האפליקציה, עם הכיתוב "עודכן ע"י המשתמשים". לא נשמרים שם, טלפון או כתובת של המדווח.' })
     ]);
   }
 
@@ -314,7 +314,7 @@
         if (!any) { msg.textContent = 'עוד לא שינית שום שעה.'; return; }
         base.kind = 'update';
         base.slots = slots;
-        send(base, msg, 'תודה! השעות החדשות יופיעו באפליקציה תוך שעה עד שעתיים.' + (gone ? ' תפילה שנמחקה תיעלם אחרי שעוד אדם ידווח עליה.' : ''));
+        send(base, msg, 'תודה! הדיווח התקבל. השעות יופיעו בגרסה הבאה של האפליקציה.' + (gone ? ' תפילה שנמחקה תיעלם אחרי שעוד אדם ידווח עליה.' : ''));
       } }),
       el('div', { className: 'row' }, [
         el('button', { className: 'quiet', text: 'בית הכנסת נסגר', on: function () { ask('לדווח שבית הכנסת נסגר? הוא יוסר אחרי שעוד אדם ידווח על כך.', 'close'); } }),
@@ -376,7 +376,7 @@
         for (var k in now) if (now[k].length) { slots[k] = now[k]; any = true; }
         if (!any) { msg.textContent = 'צריך לפחות שעה אחת של תפילה.'; return; }
         send({ kind: 'add', name: fName.value, address: fAddr.value, nusach: fNus.value, lat: place.lat, lon: place.lon, slots: slots }, msg,
-          'תודה! בית הכנסת יופיע באפליקציה תוך שעה עד שעתיים.');
+          'תודה! הדיווח התקבל. בית הכנסת יופיע בגרסה הבאה של האפליקציה.');
       } })], fName);
     if (name) fAddr.value = '';
   }
