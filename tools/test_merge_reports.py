@@ -147,6 +147,9 @@ class T(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_sheet('x({"status":"error"});')
 
+    def test_trial_report_is_ignored(self):
+        self.assertIsNone(clean_report(row(1, "a", 1, slots={M: [{"t": "16:20"}, {"t": "16:40", "n": "בדיקה"}]})))
+
     def test_notes_are_cleaned(self):
         r = row(1, "a", 1, slots={M: [{"t": "16:20", "n": "גבאי 052-1234567 אולם www.a.com"}]})
         self.assertEqual(clean_report(r)["slots"][M], [{"t": "16:20", "n": "גבאי אולם"}])

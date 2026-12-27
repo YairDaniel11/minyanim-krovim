@@ -39,6 +39,7 @@ SAME_PLACE_KM = 0.08
 MAX_CHANGES = 150
 LIMIT_SHUL = 8
 LIMIT_ALL = 400
+TEST = "בדיקה"  # דיווח שיש בו שעה עם ההערה הזו הוא ניסיון, ולא נכנס למאגר
 KEEP = datetime.timedelta(days=400)
 STOP = {"בית", "כנסת", "הכנסת", "ביהכנ", "ביהכנס", "ביהמד", "בהמד", "מדרש", "המדרש", "קהילת", "מנין", "מניין", "עש", "שע", "של", "דחסידי", "חסידי"}
 ORIGINAL = "original"  # קול בעד הנתונים המקוריים
@@ -95,6 +96,8 @@ def clean_report(row):
             r["slots"] = {}
             for k, items in d["slots"].items():
                 if k not in SLOTS or len(items) > 15:
+                    return None
+                if any(str(o.get("n") or "").strip() == TEST for o in items):
                     return None
                 vals = {}
                 for o in items:
