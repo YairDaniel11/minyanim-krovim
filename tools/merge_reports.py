@@ -40,6 +40,7 @@ MAX_CHANGES = 150
 LIMIT_SHUL = 8
 LIMIT_ALL = 400
 TEST = "בדיקה"  # דיווח שיש בו שעה עם ההערה הזו הוא ניסיון, ולא נכנס למאגר
+SKIP = {"8147761284", "8780993429"}  # דיווחי ניסיון של המפתח, לפי ה-id שלהם: לא נכנסים גם אם השורה עוד בגיליון
 KEEP = datetime.timedelta(days=400)
 STOP = {"בית", "כנסת", "הכנסת", "ביהכנ", "ביהכנס", "ביהמד", "בהמד", "מדרש", "המדרש", "קהילת", "מנין", "מניין", "עש", "שע", "של", "דחסידי", "חסידי"}
 ORIGINAL = "original"  # קול בעד הנתונים המקוריים
@@ -262,7 +263,7 @@ def parse_sheet(text):
             if len(v[1]) > 8000:
                 continue
             o = json.loads(v[1][v[1].index("{"):])
-            if not re.match(r"^[1-9]\d{5,11}$", o["id"]) or o["id"] in seen:
+            if not re.match(r"^[1-9]\d{5,11}$", o["id"]) or o["id"] in seen or o["id"] in SKIP:
                 continue
             item = {"r": int(o["id"]), "w": str(o["w"]), "t": t.strftime("%Y-%m-%dT%H:%M:%S"), "d": o}
         except (TypeError, ValueError, KeyError, AttributeError, IndexError):

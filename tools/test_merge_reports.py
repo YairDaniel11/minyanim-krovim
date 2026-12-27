@@ -150,6 +150,9 @@ class T(unittest.TestCase):
     def test_trial_report_is_ignored(self):
         self.assertIsNone(clean_report(row(1, "a", 1, slots={M: [{"t": "16:20"}, {"t": "16:40", "n": "בדיקה"}]})))
 
+    def test_skipped_ids(self):
+        self.assertEqual([r["r"] for r in parse_sheet(self.sheet(self.text("8147761284"), self.text("2000000001")))], [2000000001])
+
     def test_notes_are_cleaned(self):
         r = row(1, "a", 1, slots={M: [{"t": "16:20", "n": "גבאי 052-1234567 אולם www.a.com"}]})
         self.assertEqual(clean_report(r)["slots"][M], [{"t": "16:20", "n": "גבאי אולם"}])
