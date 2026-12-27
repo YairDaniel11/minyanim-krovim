@@ -289,7 +289,7 @@
   function edit(s, onBack) {
     var h = hours(s.slots, s.dates), msg = el('div', { className: 'msg', role: 'alert' });
     var base = { shul: s.id, name: s.name.slice(0, 90), address: s.address.slice(0, 120) };
-    function ask(text, kind) { if (window.confirm(text)) { base.kind = kind; send(base, msg, 'תודה! הדיווח התקבל.'); } }
+    function ask(text, kind) { if (demo || window.confirm(text)) { base.kind = kind; send(base, msg, 'תודה! הדיווח התקבל.'); } }
     var fromUsers = false;
     for (var k in s.dates) fromUsers = true;
     show([back(onBack), el('h2', { text: s.name }), el('p', { className: 'dim', text: s.address }),
