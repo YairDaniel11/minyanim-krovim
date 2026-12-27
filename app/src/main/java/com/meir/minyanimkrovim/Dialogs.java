@@ -55,7 +55,7 @@ public final class Dialogs {
         return b;
     }
 
-    private static Dialog base(Context c, CharSequence title, LinearLayout box) {
+    static Dialog base(Context c, CharSequence title, LinearLayout box) {
         final Dialog d = new Dialog(c);
         d.requestWindowFeature(Window.FEATURE_NO_TITLE);
         GradientDrawable bg = new GradientDrawable();

@@ -14,6 +14,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Community reports tests
+        run: python3 tools/test_merge_reports.py
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:

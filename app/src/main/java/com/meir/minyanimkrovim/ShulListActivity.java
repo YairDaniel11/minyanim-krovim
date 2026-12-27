@@ -34,11 +34,13 @@ public class ShulListActivity extends BaseActivity {
     public static final String EXTRA_MODE = "mode";
     public static final String MODE_MANAGE = "manage";
     public static final String MODE_PICK_CENTER = "pick";
+    /** MODE_PICK_CENTER לצורך דיווח: הבחירה פותחת את ReportActivity במקום לקבוע אזור. */
+    public static final String EXTRA_FOR_REPORT = "report";
     public static final String EXTRA_RESULT_NAME = "name";
     public static final String EXTRA_RESULT_LAT = "lat";
     public static final String EXTRA_RESULT_LON = "lon";
 
-    private boolean manageMode;
+    private boolean manageMode, forReport;
     private List<MinyanDataStore.ShulInfo> all = new ArrayList<>();
     private final List<MinyanDataStore.ShulInfo> shown = new ArrayList<>();
     private Set<String> hidden;
@@ -52,6 +54,7 @@ public class ShulListActivity extends BaseActivity {
         setContentView(R.layout.activity_shul_list);
 
         manageMode = !MODE_PICK_CENTER.equals(getIntent().getStringExtra(EXTRA_MODE));
+        forReport = getIntent().getBooleanExtra(EXTRA_FOR_REPORT, false);
         setTitle(manageMode ? R.string.shul_list_title_manage : R.string.shul_list_title_pick);
 
         etSearch = (EditText) findViewById(R.id.etSearch);
@@ -124,6 +127,9 @@ public class ShulListActivity extends BaseActivity {
             if (!hidden.remove(si.id)) hidden.add(si.id);
             AreaPrefs.setHidden(this, hidden);
             applyFilter();
+        } else if (forReport) {
+            startActivity(new Intent(this, ReportActivity.class).putExtra(ReportActivity.EXTRA_SHUL_ID, si.id));
+            finish();
         } else {
             Intent result = new Intent();
             String label = si.address.length() > 0 ? si.address : si.name;
@@ -152,7 +158,7 @@ public class ShulListActivity extends BaseActivity {
             for (MinyanDataStore.ShulInfo si : all) if (hidden.contains(si.id)) hiddenInArea++;
             tvSummary.setText(getString(R.string.shul_list_summary_manage, all.size() - hiddenInArea, all.size()));
         } else {
-            tvSummary.setText(getString(R.string.shul_list_summary_pick, shown.size()));
+            tvSummary.setText(getString(forReport ? R.string.report_pick_summary : R.string.shul_list_summary_pick, shown.size()));
         }
         adapter.notifyDataSetChanged();
     }

@@ -151,12 +151,7 @@ public class UpdateChecker {
 
     private static String fetch(String address) throws IOException {
         HttpsURLConnection conn = (HttpsURLConnection) new URL(address).openConnection();
-        // אנדרואיד 4.x: TLS 1.2 קיים אבל כבוי כברירת מחדל, ו-GitHub דורש אותו
-        if (Build.VERSION.SDK_INT < 21) {
-            try {
-                conn.setSSLSocketFactory(new Tls12SocketFactory());
-            } catch (Exception ignored) { }
-        }
+        Tls.prepare(conn); // אנדרואיד 4.4 עד 7
         conn.setConnectTimeout(15000);
         conn.setReadTimeout(20000);
         conn.setRequestProperty("User-Agent", "minyanim-krovim-app");

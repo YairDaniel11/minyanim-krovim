@@ -18,6 +18,8 @@
   - `ThemeUtil`, `BaseActivity`, `Dialogs`, `ChipFlowLayout` - ערכות נושא (טורקיז, נייבי, זהב, גרפיט, ספיה-בהיר בלבד, AMOLED-כהה בלבד; הוספת ערכה מתועדת בכותרת `ThemeUtil`), דיאלוגים, שורת צ'יפים עוטפת.
   - `FileBrowserActivity` - דפדפן קבצים פנימי למכשירים ישנים; `SettingsActivity`, `DataDownloader`, `ShulListActivity`.
 - `data/minyanim-israel.json` - הנתונים הארציים; `tools/update_minyanim.py` + `.github/workflows/weekly-data.yml` - עדכון שבועי.
+- **עדכוני משתמשים:** `data/community.json` (נבנה ע"י `tools/merge_reports.py` ב-`community-data.yml`, בדיקות `tools/test_merge_reports.py`) מונח מעל הנתונים הארציים ב-`CommunityData.apply` מתוך `MinyanDataStore.readNationalRoot` - כך כל המסכים, הווידג'ט וה-`MinyanQueryProvider` מקבלים אותו. דיווח: `ReportActivity` + `ReportSender` (תור כשאין רשת), והאתר `report.html` (ES5 בלבד). הקליטה: טופס Google וגיליון של בעל המאגר (השדות `form`, `entry`, `sheet` ב-community.json; כל תשובה = תקציר ואחריו JSON). שינוי בפורמט או בכללי הבדיקה - לעדכן ב-merge_reports.py, באתר ובאפליקציה יחד.
+- `Tls` - חיבור מאובטח לאנדרואיד 4.4 עד 7 (צפני GCM ותעודות שורש, `src/main/resources/.../roots.pem`); לקרוא `Tls.prepare(conn)` בכל חיבור ל-GitHub ול-Google.
 - `README.md` - תיאור, נתונים ארציים, וכל פורמט ה-JSON האישי.
 - `.github/workflows/build.yml`, `.gitlab-ci.yml`, `gradlew` + `gradle/wrapper`.
 

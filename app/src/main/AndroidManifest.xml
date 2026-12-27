@@ -110,6 +110,12 @@
             android:windowSoftInputMode="stateHidden|adjustResize" />
 
         <activity
+            android:name=".ReportActivity"
+            android:exported="false"
+            android:label="@string/report_title_update"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
+
+        <activity
             android:name=".FileBrowserActivity"
             android:exported="false"
             android:label="@string/file_browser_title" />
