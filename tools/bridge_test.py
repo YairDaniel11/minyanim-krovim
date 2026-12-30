@@ -6,8 +6,8 @@ def adb(*a, ok=True):
 def sh(c): return adb('shell', c)
 def nodes():
     for _ in range(5):
-        sh('uiautomator dump /sdcard/u.xml')
-        x = adb('exec-out', 'cat /sdcard/u.xml')
+        sh('uiautomator dump /data/local/tmp/u.xml')
+        x = adb('shell', 'cat /data/local/tmp/u.xml')
         try: return list(ET.fromstring(x[x.index('<?xml'):].encode()).iter('node'))
         except Exception: time.sleep(1)
     return []
