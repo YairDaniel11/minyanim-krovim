@@ -110,16 +110,7 @@
             android:layout_height="wrap_content"
             android:text="@string/area_download" />
 
-        <!-- מוצג רק כשהאפליקציה "גשר בלוטוס" מותקנת -->
-        <Button
-            android:id="@+id/btnBridge"
-            style="?attr/buttonTonalStyle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/bridge_btn"
-            android:layout_marginTop="8dp"
-            android:visibility="gone" />
-
+        <!-- מוצג רק כשהאפליקציה "גשר בלוטוס" מותקנת. המצב מעל הכפתור, כדי שיישאר על המסך כשהפוקוס על הכפתור -->
         <TextView
             android:id="@+id/tvBridge"
             android:layout_width="match_parent"
@@ -127,6 +118,15 @@
             android:text="@string/bridge_hint"
             android:textColor="?attr/colorTextSecondary"
             android:textSize="13sp"
+            android:layout_marginTop="12dp"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/btnBridge"
+            style="?attr/buttonTonalStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/bridge_btn"
             android:layout_marginTop="4dp"
             android:visibility="gone" />
 
