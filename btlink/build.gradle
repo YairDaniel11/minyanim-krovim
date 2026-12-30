@@ -1,0 +1,25 @@
+apply plugin: 'com.android.library'
+
+// ספריית החיבור של "גשר בלוטוס" (MIT, ראו README.md כאן). ה-AIDL חייב להישאר זהה למקור.
+android {
+    namespace 'com.btbridge.link'
+    compileSdk 34
+
+    defaultConfig {
+        minSdk 19
+    }
+
+    buildFeatures {
+        aidl = true
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}

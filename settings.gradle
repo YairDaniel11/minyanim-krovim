@@ -1,2 +1,3 @@
 rootProject.name = "minyanim-krovim"
 include ':app'
+include ':btlink'

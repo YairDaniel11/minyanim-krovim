@@ -59,6 +59,9 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
+        <!-- "גשר בלוטוס" (BridgeUpdater): רק הורדה מהאינטרנט דרך המחשב. המשתמש רואה את זה ומאשר פעם אחת -->
+        <meta-data android:name="com.btbridge.link.USES" android:value="internet" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

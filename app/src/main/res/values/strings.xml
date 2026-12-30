@@ -132,6 +132,17 @@
     <string name="area_download_updated">הנתונים עודכנו (%1$s)</string>
     <string name="area_download_uptodate">הנתונים כבר מעודכנים</string>
     <string name="area_download_failed">ההורדה נכשלה: %1$s</string>
+    <!-- עדכון דרך "גשר בלוטוס" (BridgeUpdater) -->
+    <string name="bridge_btn">עדכון דרך גשר בלוטוס</string>
+    <string name="bridge_hint">לטלפון בלי אינטרנט: המחשב שמחובר בבלוטוס מוריד את הנתונים.</string>
+    <string name="bridge_connecting">מתחבר לגשר בלוטוס…</string>
+    <string name="bridge_approve">צריך לאשר את האפליקציה במסך של גשר בלוטוס.</string>
+    <string name="bridge_checking">בודק אם יש נתונים חדשים…</string>
+    <string name="bridge_downloading">מוריד דרך המחשב… %1$d ק\"ב</string>
+    <string name="bridge_no_answer">גשר בלוטוס לא עונה. פותחים אותו, בודקים שהמחשב מחובר ומנסים שוב.</string>
+    <string name="bridge_not_approved">בלי אישור בגשר בלוטוס אי אפשר לעדכן דרכו.</string>
+    <string name="bridge_no_computer">אין מחשב מחובר. מתחברים למחשב בגשר בלוטוס ומנסים שוב.</string>
+    <string name="bridge_old">צריך לעדכן את גשר בלוטוס בטלפון.</string>
     <string name="area_use_personal_file">מעבר לקובץ האישי שטענתי</string>
     <string name="area_use_national">חזרה לנתונים הארציים</string>
     <string name="area_credit">מקור הנתונים: נדרים פלוס – פרויקט זמני תפילות הארצי. השעות מוזנות ע\"י בתי הכנסת - מומלץ לוודא מול בית הכנסת.</string>
@@ -446,7 +457,7 @@
     <string name="ui_dir_change_origin">שנה מוצא</string>
     <string name="ui_dir_you">אתה</string>
     <string name="addr_about_header">אודות ומקורות</string>
-    <string name="addr_about_credits">© תורמי OpenStreetMap (ODbL) - נתוני רחובות, מספרי בית ומסלולי הליכה אופליין\nנתוני מניינים: נדרים פלוס</string>
+    <string name="addr_about_credits">© תורמי OpenStreetMap (ODbL) - נתוני רחובות, מספרי בית ומסלולי הליכה אופליין\nנתוני מניינים: נדרים פלוס\nהחיבור לגשר בלוטוס: © 2026 צבי דורש ציון, רישיון MIT</string>
     <!-- שגיאות רשת/הורדה בעברית (DataDownloader) -->
     <string name="net_err_offline">אין חיבור לאינטרנט. בדוק את החיבור ונסה שוב.</string>
     <string name="net_err_timeout">החיבור איטי מדי והזמן הקצוב עבר. נסה שוב מאוחר יותר.</string>
