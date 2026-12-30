@@ -74,7 +74,8 @@
   var RAW = 'https://raw.githubusercontent.com/YairDaniel11/minyanim-krovim/main/data/';
   var DAYS = [['weekday', 'ימי חול'], ['friday', 'יום שישי'], ['shabbat', 'שבת']];
   var PRAYERS = [['shacharit', 'שחרית'], ['mincha', 'מנחה'], ['arvit', 'ערבית']];
-  var KINDS = [['fix', 'שעה קבועה'], ['שקיעה-', 'דקות לפני השקיעה'], ['שקיעה+', 'דקות אחרי השקיעה'], ['נץ-', 'דקות לפני הנץ'], ['נץ+', 'דקות אחרי הנץ']];
+  // "=..." = בחירה מוכנה בלי להקליד
+  var KINDS = [['fix', 'שעה קבועה'], ['=נץ', 'נץ החמה'], ['=שקיעה-20', '20 דק\' לפני השקיעה'], ['=שקיעה+20', '20 דק\' אחרי השקיעה'], ['שקיעה-', 'דקות לפני השקיעה'], ['שקיעה+', 'דקות אחרי השקיעה'], ['נץ-', 'דקות לפני הנץ'], ['נץ+', 'דקות אחרי הנץ']];
   var app = document.getElementById('app');
   var demo = window.MK_DEMO;            // תצוגה לדוגמה: נתונים מוטמעים, בלי שליחה
   var shuls = [], cfg = null;          // cfg: הטופס, השדה והגיליון; null = הקבלה עוד לא נפתחה
@@ -159,7 +160,7 @@
   function join(national, community) {
     var map = {}, list = [];
     national.shuls.forEach(function (s) {
-      var o = { id: s.id, name: s.name, address: s.address || '', lat: s.lat, lon: s.lon, slots: {}, dates: {} };
+      var o = { id: s.id, name: s.name, address: s.address || '', lat: s.lat, lon: s.lon, slots: {}, dates: {}, marked: {} };
       DAYS.forEach(function (d) {
         PRAYERS.forEach(function (p) {
           var v = items(s.prayers && s.prayers[d[0]] && s.prayers[d[0]][p[0]]);
@@ -172,7 +173,7 @@
     (community && community.shuls || []).forEach(function (c) {
       var o = map[c.id];
       if (!o && c['new']) {
-        o = { id: c.id, name: c.name, address: c.address || '', lat: c.lat, lon: c.lon, slots: {}, dates: {}, added: true };
+        o = { id: c.id, name: c.name, address: c.address || '', lat: c.lat, lon: c.lon, slots: {}, dates: {}, marked: {}, added: true };
         list.push(o);
       }
       if (!o) return;
@@ -180,6 +181,7 @@
       for (var k in c.slots || {}) {
         if (c.slots[k].v) o.slots[k] = items(c.slots[k].v);
         o.dates[k] = c.slots[k].date;
+        if (c.slots[k].u) o.marked[k] = c.slots[k].u; // רק השעות שמשתמשים הוסיפו או שינו
       }
     });
     list.forEach(function (o) { o.key = plain(o.name + ' ' + o.address); });
@@ -232,27 +234,31 @@
   }
 
   /** עורך השעות. slots: מפתח "weekday.mincha" -> [{t,n}]. מחזיר {node, read}. */
-  function hours(slots, dates) {
+  function hours(slots, dates, marked) {
+    marked = marked || {};
     var cur = 0, state = {}, tabs = el('div', { className: 'tabs' }), body = el('div');
     DAYS.forEach(function (d) {
       PRAYERS.forEach(function (p) { state[d[0] + '.' + p[0]] = (slots[d[0] + '.' + p[0]] || []).map(split); });
     });
+    function ready(k) { return k.charAt(0) === '='; }
     function split(o) {
+      for (var i = 0; i < KINDS.length; i++) if (KINDS[i][0] === '=' + o.t) return { k: KINDS[i][0], v: '', n: o.n, t0: o.t };
       var m = /^(שקיעה|נץ)(?:([+-])(\d+))?$/.exec(o.t);
-      return m ? { k: m[1] + (m[2] || '-'), v: m[3] || '0', n: o.n } : { k: 'fix', v: o.t, n: o.n };
+      return m ? { k: m[1] + (m[2] || '-'), v: m[3] || '0', n: o.n, t0: o.t } : { k: 'fix', v: o.t, n: o.n, t0: o.t };
     }
-    function line(list, o) {
+    function line(list, o, by) {
       var kind = el('select', { 'aria-label': 'סוג השעה' }), val = el('input', { type: 'text', className: 'val', value: o.v, 'aria-label': 'שעה או דקות', inputMode: 'numeric' });
       KINDS.forEach(function (k) { kind.appendChild(el('option', { value: k[0], text: k[1] })); });
       kind.value = o.k;
-      function hint() { val.placeholder = o.k === 'fix' ? '19:30' : '15'; }
+      function hint() { val.placeholder = o.k === 'fix' ? '19:30' : '15'; val.style.display = ready(o.k) ? 'none' : ''; }
       hint();
-      kind.onchange = function () { if ((o.k === 'fix') !== (kind.value === 'fix')) val.value = o.v = ''; o.k = kind.value; hint(); };
+      kind.onchange = function () { if ((o.k === 'fix') !== (kind.value === 'fix') || ready(o.k) || ready(kind.value)) val.value = o.v = ''; o.k = kind.value; hint(); };
       val.oninput = val.onchange = function () { o.v = val.value; };
       var note = el('input', { type: 'text', className: 'note', value: o.n, placeholder: 'הערה, לא חובה', 'aria-label': 'הערה', maxLength: 80 });
       note.oninput = function () { o.n = note.value; };
       return el('div', { className: 'time' }, [kind, val, note,
-        el('button', { className: 'del', text: 'מחיקה', on: function () { list.splice(list.indexOf(o), 1); draw(); } })]);
+        el('button', { className: 'del', text: 'מחיקה', on: function () { list.splice(list.indexOf(o), 1); draw(); } }),
+        by ? el('span', { className: 'by', text: by }) : null]);
     }
     function draw() {
       tabs.innerHTML = body.innerHTML = '';
@@ -263,8 +269,11 @@
         var key = DAYS[cur][0] + '.' + p[0], list = state[key];
         body.appendChild(el('div', { className: 'card' }, [
           el('h3', { text: p[1] }),
-          dates && dates[key] ? el('span', { className: 'by', text: 'עודכן ע"י המשתמשים ' + when(dates[key]) }) : null
-        ].concat(list.map(function (o) { return line(list, o); })).concat([
+          dates && dates[key] && !marked[key] ? el('span', { className: 'by', text: 'עודכן ע"י המשתמשים ' + when(dates[key]) }) : null
+        ].concat(list.map(function (o) {
+          var by = dates && dates[key] && marked[key] && marked[key].indexOf(o.t0) >= 0 ? 'עודכן ע"י המשתמשים ' + when(dates[key]) : '';
+          return line(list, o, by);
+        })).concat([
           el('div', { style: 'margin-top:8px' }, [el('button', { text: 'הוספת שעה ל' + p[1], on: function () { list.push({ k: 'fix', v: '', n: '' }); draw(); } })])
         ])));
       });
@@ -276,8 +285,11 @@
         out[key] = [];
         state[key].forEach(function (o) {
           var v = o.v.replace(/\s/g, ''), m;
-          if (v === '' && !o.n) return;
-          if (o.k === 'fix') {
+          if (ready(o.k)) {
+            v = o.k.slice(1);
+          } else if (v === '' && !o.n) {
+            return;
+          } else if (o.k === 'fix') {
             m = /^(\d{1,2})[:.]?(\d{2})$/.exec(v);
             if (!m || +m[1] > 23 || +m[2] > 59) throw 'השעה "' + v + '" לא ברורה. כותבים כך: 19:30';
             v = ('0' + m[1]).slice(-2) + ':' + m[2];
@@ -299,7 +311,7 @@
   }
 
   function edit(s, onBack) {
-    var h = hours(s.slots, s.dates), msg = el('div', { className: 'msg', role: 'alert' });
+    var h = hours(s.slots, s.dates, s.marked), msg = el('div', { className: 'msg', role: 'alert' });
     var base = { shul: s.id, name: s.name.slice(0, 90), address: s.address.slice(0, 120) };
     function ask(text, kind) { if (demo || window.confirm(text)) { base.kind = kind; send(base, msg, 'תודה! הדיווח התקבל.'); } }
     var fromUsers = false;

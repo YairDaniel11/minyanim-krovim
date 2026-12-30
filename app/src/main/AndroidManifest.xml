@@ -5,6 +5,8 @@
 
     <!-- הורדת קובץ הנתונים העדכני מ-GitHub (מסך "אזור ובתי כנסת") -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- עדכון גרסה מתוך האפליקציה (ApkUpdater): פתיחת מסך ההתקנה של אנדרואיד -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- מיקום נוכחי (GPS) להגדרת מיקום שמור - רק ביוזמת המשתמש, בלי Play Services -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -174,6 +176,13 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <!-- קובץ העדכון שהורד, למתקין החבילות בלבד (לא exported) -->
+        <provider
+            android:name=".ApkUpdater$ApkProvider"
+            android:authorities="com.meir.minyanimkrovim.apk"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
         <!-- ממשק קריאה בלבד לאפליקציות אחרות ("עוזר אישי": "מה המניין הקרוב"). בלי כתובות/קואורדינטות. -->
         <provider
