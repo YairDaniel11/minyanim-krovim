@@ -1,0 +1,9 @@
+apply plugin: 'com.android.application'
+android {
+    namespace 'com.btbridge.app'
+    compileSdk 34
+    defaultConfig { applicationId "com.btbridge.app"; minSdk 21; targetSdk 34; versionCode 1; versionName "fake" }
+    lint { abortOnError false }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
+}
+dependencies { implementation project(':btlink') }

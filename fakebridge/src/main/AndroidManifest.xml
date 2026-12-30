@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:label="fake bridge">
+        <service android:name=".Fake" android:exported="true">
+            <intent-filter><action android:name="com.btbridge.link.BRIDGE" /></intent-filter>
+        </service>
+        <activity android:name=".Approve" android:exported="true">
+            <intent-filter><action android:name="com.btbridge.link.APPROVE" /><category android:name="android.intent.category.DEFAULT" /></intent-filter>
+        </activity>
+        <receiver android:name=".Mode" android:exported="true" />
+    </application>
+</manifest>
