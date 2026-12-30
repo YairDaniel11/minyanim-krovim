@@ -167,7 +167,7 @@ public class AreaActivity extends BaseActivity {
         });
     }
 
-    /** עדכון דרך המחשב, בלי אינטרנט בטלפון. התוצאה נשארת כתובה מתחת לכפתור. */
+    /** עדכון דרך המחשב, בלי אינטרנט בטלפון. התוצאה נשארת כתובה מעל הכפתור. */
     private void startBridge() {
         if (bridge != null || !btnDownload.isEnabled()) return; // לא מכבים את הכפתור: במקשים הפוקוס היה קופץ
         btnDownload.setEnabled(false);
