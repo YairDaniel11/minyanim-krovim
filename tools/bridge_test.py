@@ -23,8 +23,11 @@ def tap(n):
     a = list(map(int, re.findall(r'\d+', n.get('bounds')))); sh('input tap %d %d' % ((a[0]+a[2])//2, (a[1]+a[3])//2))
 def mode(m): sh('am broadcast -n com.btbridge.app/.Mode --es mode ' + m)
 def screen():
-    sh('am force-stop ' + APP); sh('am start -W -n %s/.AreaActivity' % APP); time.sleep(3)
+    sh('am force-stop ' + APP); print(sh('am start -W -n %s/.AreaActivity' % APP)); time.sleep(4)
+    print('top:', re.findall(r'mFocusedActivity.*|mResumedActivity.*|topResumedActivity.*', sh('dumpsys activity activities'))[:2], len(nodes()), 'nodes')
+    os.makedirs('shots', exist_ok=True); open('shots/start-%d.png' % time.time(), 'wb').write(subprocess.run(['adb','exec-out','screencap -p'],stdout=subprocess.PIPE).stdout)
 fails = 0
+import atexit; atexit.register(lambda: print(adb('logcat','-d','*:E')[-6000:]) if fails else None)
 def check(name, want, got):
     global fails
     good = want(got); fails += not good
@@ -59,10 +62,14 @@ check('updated', lambda x: '2099-01-01' in x and 'עודכנו' in x, r); check(
 print('   ', re.findall(r'served .*', adb('logcat', '-d', '-s', 'FAKE:I')), sorted(seen))
 check('community saved', lambda x: '2099-01-02' in x, sh('head -c 200 /data/data/%s/files/community.json' % APP))
 press(); check('again: up to date', lambda x: 'כבר מעודכנים' in x, settle()[0])
-# מקשים: אישור על הכפתור, והפוקוס נשאר עליו
-mode('ok'); press(); settle(); 
-sh('input keyevent 20'); sh('input keyevent 19')
-f = [n.get('resource-id') for n in nodes() if n.get('focused') == 'true']; print('focused after keys:', f)
+# מקשים בלבד: יורדים עם החץ עד הכפתור, אישור, והפוקוס נשאר עליו
+screen(); foc = lambda: [n.get('resource-id').split('/')[-1] for n in nodes() if n.get('focused') == 'true']
+for i in range(20):
+    sh('input keyevent 20')
+    if foc() == ['btnBridge']: break
+check('reached by keys', lambda x: x == ['btnBridge'], foc())
+adb('logcat', '-c'); sh('input keyevent 66'); r = settle()[0]
+check('works by keys', lambda x: 'כבר מעודכנים' in x, r); check('focus stays', lambda x: x == ['btnBridge'], foc())
 mode('ok'); press(); sh('input keyevent 4'); time.sleep(8)
 check('left in the middle: no crash', lambda x: 'FATAL' not in x, '\n'.join(l for l in adb('logcat', '-d').splitlines() if 'FATAL' in l or APP + '.' in l and 'at ' in l)[:1500])
 os.makedirs('shots', exist_ok=True); screen(); show('tvBridge'); open('shots/area-%s.png' % sh('getprop ro.build.version.sdk').strip(), 'wb').write(subprocess.run(['adb','exec-out','screencap -p'],stdout=subprocess.PIPE).stdout)
