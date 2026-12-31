@@ -42,10 +42,16 @@ public class ReportActivity extends BaseActivity {
     private static final int[] DAY_NAMES = {R.string.report_day_weekday, R.string.report_day_friday, R.string.report_day_shabbat};
     private static final String[] PRAYERS = {"shacharit", "mincha", "arvit"};
     private static final int[] PRAYER_NAMES = {R.string.prayer_shacharit, R.string.prayer_mincha, R.string.prayer_arvit};
-    /** "" = שעה קבועה; השאר יחסית לשקיעה או לנץ. */
-    private static final String[] KINDS = {"", "שקיעה-", "שקיעה+", "נץ-", "נץ+"};
-    private static final int[] KIND_NAMES = {R.string.report_kind_fixed, R.string.report_kind_before_sunset,
+    /**
+     * "" = שעה קבועה; "=..." = בחירה מוכנה בלי להקליד (נץ החמה, 20 דקות לפני או אחרי השקיעה);
+     * השאר יחסית לשקיעה או לנץ, עם מספר דקות שמקלידים.
+     */
+    private static final String[] KINDS = {"", "=נץ", "=שקיעה-20", "=שקיעה+20", "שקיעה-", "שקיעה+", "נץ-", "נץ+"};
+    private static final int[] KIND_NAMES = {R.string.report_kind_fixed, R.string.report_kind_netz,
+            R.string.report_kind_before_sunset_20, R.string.report_kind_after_sunset_20, R.string.report_kind_before_sunset,
             R.string.report_kind_after_sunset, R.string.report_kind_before_sunrise, R.string.report_kind_after_sunrise};
+
+    private static boolean ready(int kind) { return KINDS[kind].startsWith("="); }
 
     /** שעה אחת: t = "19:30" / "שקיעה-15", n = הערה. */
     private static final class Item {
@@ -58,6 +64,8 @@ public class ReportActivity extends BaseActivity {
     private String shulName = "", shulAddress = "";
     private final Map<String, List<Item>> original = new LinkedHashMap<>(), now = new LinkedHashMap<>();
     private JSONObject dates;
+    /** לכל תפילה - השעות שמשתמשים הוסיפו או שינו (שדה "cut"); null בקובץ עדכונים ישן. */
+    private JSONObject changed;
     private int day;
     private LinearLayout box, hoursBox, nearBox;
     private final Button[] dayTabs = new Button[DAYS.length];
@@ -94,6 +102,7 @@ public class ReportActivity extends BaseActivity {
             shulName = s.optString("name", "");
             shulAddress = s.optString("address", "");
             dates = s.optJSONObject("cu");
+            changed = s.optJSONObject("cut");
             JSONObject prayers = s.optJSONObject("prayers");
             for (int d = 0; prayers != null && d < DAYS.length; d++) {
                 JSONObject dayObj = prayers.optJSONObject(DAYS[d]);
@@ -354,10 +363,16 @@ public class ReportActivity extends BaseActivity {
             final List<Item> list = now.get(key);
             hoursBox.addView(label(prayer, 16, R.attr.m3Primary, true));
             String date = dates == null ? "" : dates.optString(key, "");
-            if (date.length() > 0) hoursBox.addView(label(getString(R.string.community_updated_on, CommunityData.shortDate(date)), 13, R.attr.colorTextSecondary, false));
+            final JSONArray marked = changed == null ? null : changed.optJSONArray(key);
+            if (date.length() > 0 && marked == null) hoursBox.addView(label(getString(R.string.community_updated_on, CommunityData.shortDate(date)), 13, R.attr.colorTextSecondary, false));
             for (int i = 0; i < list.size(); i++) {
                 final int index = i;
-                button(hoursBox, readable(list.get(i)), false, new View.OnClickListener() {
+                String text = readable(list.get(i));
+                // רק שעה שמשתמשים הוסיפו או שינו מסומנת, ולא כל השעות של התפילה
+                if (date.length() > 0 && marked != null && contains(marked, list.get(i).t)) {
+                    text += "\n" + getString(R.string.community_updated_on, CommunityData.shortDate(date));
+                }
+                button(hoursBox, text, false, new View.OnClickListener() {
                     @Override public void onClick(View v) {
                         CharSequence[] opts = {getString(R.string.report_edit), getString(R.string.report_delete)};
                         show(Dialogs.list(ReportActivity.this, readable(list.get(index)), opts, new Dialogs.OnChoose() {
@@ -376,10 +391,19 @@ public class ReportActivity extends BaseActivity {
         }
     }
 
+    private static boolean contains(JSONArray a, String t) {
+        for (int i = 0; i < a.length(); i++) if (t.equals(a.optString(i, ""))) return true;
+        return false;
+    }
+
     private String readable(Item i) {
         String[] k = ReportSender.fromTime(i.t);
         String t = i.t;
-        if (k[0].length() > 0) {
+        int ready = -1;
+        for (int j = 1; j < KINDS.length; j++) if (ready(j) && KINDS[j].substring(1).equals(i.t)) ready = j;
+        if (ready > 0) {
+            t = getString(KIND_NAMES[ready]);
+        } else if (k[0].length() > 0) {
             for (int j = 1; j < KINDS.length; j++) if (KINDS[j].equals(k[0])) t = getString(KIND_NAMES[j]) + ": " + k[1];
         }
         return i.n.length() > 0 ? t + " (" + i.n + ")" : t;
@@ -391,6 +415,7 @@ public class ReportActivity extends BaseActivity {
         final String[] start = ReportSender.fromTime(old.t);
         final int[] kind = {0};
         for (int i = 0; i < KINDS.length; i++) if (KINDS[i].equals(start[0])) kind[0] = i;
+        for (int i = 0; i < KINDS.length; i++) if (ready(i) && KINDS[i].substring(1).equals(old.t)) kind[0] = i;
         LinearLayout form = new LinearLayout(this);
         final Dialog d = Dialogs.base(this, prayer, form);
         final EditText value = field(R.string.report_time_hint, start[1], 5);
@@ -401,6 +426,7 @@ public class ReportActivity extends BaseActivity {
             @Override public void run() {
                 bKind.setText(KIND_NAMES[kind[0]]);
                 value.setHint(kind[0] == 0 ? R.string.report_time_hint : R.string.report_minutes_hint);
+                value.setVisibility(ready(kind[0]) ? View.GONE : View.VISIBLE); // בחירה מוכנה: אין מה להקליד
             }
         };
         bKind.setOnClickListener(new View.OnClickListener() {
@@ -409,10 +435,10 @@ public class ReportActivity extends BaseActivity {
                 for (int i = 0; i < names.length; i++) names[i] = getString(KIND_NAMES[i]);
                 Dialogs.list(ReportActivity.this, getString(R.string.report_kind), names, new Dialogs.OnChoose() {
                     @Override public void onChoose(int i) {
-                        if ((i == 0) != (kind[0] == 0)) value.setText("");
+                        if ((i == 0) != (kind[0] == 0) || ready(i) || ready(kind[0])) value.setText("");
                         kind[0] = i;
                         drawKind.run();
-                        value.requestFocus();
+                        (ready(i) ? note : value).requestFocus();
                     }
                 });
             }
@@ -428,7 +454,7 @@ public class ReportActivity extends BaseActivity {
         cancel.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { d.dismiss(); } });
         ok.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
-                String t = ReportSender.toTime(KINDS[kind[0]], value.getText().toString());
+                String t = ready(kind[0]) ? KINDS[kind[0]].substring(1) : ReportSender.toTime(KINDS[kind[0]], value.getText().toString());
                 if (t == null) {
                     Toast.makeText(ReportActivity.this, kind[0] == 0 ? R.string.report_time_bad : R.string.report_minutes_bad, Toast.LENGTH_LONG).show();
                     return;
@@ -445,7 +471,7 @@ public class ReportActivity extends BaseActivity {
         d.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         d.show();
         show(d);
-        value.requestFocus();
+        (ready(kind[0]) ? note : value).requestFocus();
     }
 
     private void show(Dialog d) { open = d; }

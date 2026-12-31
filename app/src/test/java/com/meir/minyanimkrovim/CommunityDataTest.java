@@ -34,6 +34,17 @@ public class CommunityDataTest {
         assertEquals("2026-12-20", s.getJSONObject("cu").getString("weekday.mincha"));
     }
 
+    @Test public void onlyChangedTimesAreMarked() throws Exception {
+        JSONObject s = shuls("{\"id\":\"45\",\"slots\":{\"weekday.mincha\":{\"v\":[\"19:36\",\"21:00\"],\"date\":\"2026-12-20\",\"u\":[\"21:00\"]}}}").getJSONObject(0);
+        JSONArray u = s.getJSONObject("cut").getJSONArray("weekday.mincha");
+        assertTrue(MinyanDataStore.changedByUsers(u, new MinyanEntry("45", "א", "", "mincha", "weekday", 21 * 60, null), null));
+        assertFalse(MinyanDataStore.changedByUsers(u, new MinyanEntry("45", "א", "", "mincha", "weekday", 19 * 60 + 36, null), null));
+        // קובץ ישן בלי u: כל התפילה מסומנת כמו קודם
+        assertTrue(MinyanDataStore.changedByUsers(null, new MinyanEntry("45", "א", "", "mincha", "weekday", 19 * 60 + 36, null), null));
+        JSONObject old = shuls("{\"id\":\"45\",\"slots\":{\"weekday.mincha\":{\"v\":[\"19:40\"],\"date\":\"2026-12-20\"}}}").getJSONObject(0);
+        assertFalse(old.has("cut"));
+    }
+
     @Test public void confirmationKeepsTimes() throws Exception {
         JSONObject s = shuls("{\"id\":\"45\",\"slots\":{\"weekday.mincha\":{\"date\":\"2026-12-20\"}}}").getJSONObject(0);
         assertEquals("19:36", s.getJSONObject("prayers").getJSONObject("weekday").getJSONArray("mincha").getString(0));

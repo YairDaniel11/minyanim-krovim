@@ -442,12 +442,26 @@ public class MinyanDataStore {
             addDayType(out, prayers.optJSONObject("friday"), id, name, nusach, "friday", sun);
             addDayType(out, prayers.optJSONObject("shabbat"), id, name, nusach, "shabbat", sun);
             JSONObject dates = shul.optJSONObject("cu");
+            JSONObject only = shul.optJSONObject("cut");
             for (int j = first; dates != null && j < out.size(); j++) {
                 MinyanEntry e = out.get(j);
-                String d = dates.optString(e.dayType + "." + e.prayerType, "");
-                if (d.length() > 0) e.communityDate = d;
+                String key = e.dayType + "." + e.prayerType;
+                String d = dates.optString(key, "");
+                if (d.length() > 0 && changedByUsers(only == null ? null : only.optJSONArray(key), e, sun)) e.communityDate = d;
             }
         }
+    }
+
+    /**
+     * האם משתמשים הוסיפו או שינו את השעה הזו. times = השעות שסומנו בעדכון ("19:30", "שקיעה-20");
+     * null = קובץ עדכונים ישן בלי הפירוט, ואז כל התפילה נחשבת מעודכנת כמו קודם.
+     */
+    static boolean changedByUsers(JSONArray times, MinyanEntry e, SunTimes.Result sun) {
+        if (times == null) return true;
+        for (int i = 0; i < times.length(); i++) {
+            if (resolveTime(times.optString(i, "").trim(), sun).minutes == e.minutesOfDay) return true;
+        }
+        return false;
     }
 
     /** true אם יש בקובץ לפחות זמן יחסי אחד לשקיעה/נץ אך אין קואורדינטות - כדי להציג אזהרה למשתמש. */

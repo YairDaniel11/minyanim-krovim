@@ -48,8 +48,10 @@ public class UpdateChecker {
          * @param hasNew      true אם יש גרסה חדשה מהמותקנת
          * @param versionName שם הגרסה העדכנית בפורמט 1.N
          * @param releaseUrl  קישור לעמוד השחרור ב-GitHub
+         * @param apkUrl      קובץ ה-APK של השחרור, להורדה מתוך האפליקציה ("" אם אין)
+         * @param apkSize     גודל הקובץ לפי GitHub (0 אם לא ידוע)
          */
-        void onResult(boolean hasNew, String versionName, String releaseUrl);
+        void onResult(boolean hasNew, String versionName, String releaseUrl, String apkUrl, long apkSize);
     }
 
     /** בדיקה אוטומטית: רק אם עברו 24 שעות מהבדיקה האחרונה. מחזיר true אם בוצעה. */
@@ -78,12 +80,26 @@ public class UpdateChecker {
                     // מספר הבנייה נגזר משם קובץ ה-APK ב-assets (תומך בתגים כמו v1.1); אחרת מהתג/השם
                     java.util.List<String> assetNames = new java.util.ArrayList<>();
                     org.json.JSONArray assets = o.optJSONArray("assets");
+                    String apk = "";
+                    long apkSize = 0;
+                    int apkBuild = -1;
                     if (assets != null) {
                         for (int i = 0; i < assets.length(); i++) {
                             JSONObject a = assets.optJSONObject(i);
-                            if (a != null) assetNames.add(a.optString("name", ""));
+                            if (a == null) continue;
+                            String name = a.optString("name", "");
+                            assetNames.add(name);
+                            String dl = a.optString("browser_download_url", "");
+                            int b = buildNumberFromApkName(name);
+                            if (b > apkBuild && isOurDownload(dl)) {
+                                apkBuild = b;
+                                apk = dl;
+                                apkSize = a.optLong("size", 0);
+                            }
                         }
                     }
+                    final String apkUrl = apk;
+                    final long apkLen = apkSize;
                     int latest = releaseBuildNumber(assetNames, o.optString("tag_name", ""), o.optString("name", ""));
                     if (latest < 0) return;
                     final String url = o.optString("html_url", "");
@@ -92,7 +108,7 @@ public class UpdateChecker {
                     prefs(app).edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis()).apply();
                     main.post(new Runnable() {
                         @Override public void run() {
-                            cb.onResult(latestFinal > installed, "1." + latestFinal, url);
+                            cb.onResult(latestFinal > installed, "1." + latestFinal, url, apkUrl, apkLen);
                         }
                     });
                 } catch (Exception ignored) {
@@ -140,6 +156,12 @@ public class UpdateChecker {
         if (best >= 0) return best;
         int n = lastNumber(tag);
         return n >= 0 ? n : lastNumber(name);
+    }
+
+    /** קישור הורדה רק מהשחרורים של המאגר הזה ב-GitHub (ולא כתובת אחרת שהגיעה בתשובה). טהור. */
+    static boolean isOurDownload(String url) {
+        return url != null && url.toLowerCase(java.util.Locale.US).startsWith("https://github.com/yairdaniel11/minyanim-krovim/releases/download/")
+                && url.endsWith(".apk") && !url.contains("..");
     }
 
     /** המספר האחרון במחרוזת ("1.14" / "build-14" -> 14); -1 אם אין. */

@@ -39,7 +39,15 @@ def times(res, i=0, slot=M):
 class T(unittest.TestCase):
     def test_single_update(self):
         s = run([row(1, "a", 1, times=["שקיעה - 15"])])["shuls"][0]
-        self.assertEqual(s["slots"], {M: {"v": ["שקיעה-15"], "date": "2026-12-01", "by": 1, "base": "19:36"}})
+        self.assertEqual(s["slots"], {M: {"v": ["שקיעה-15"], "date": "2026-12-01", "by": 1, "base": "19:36", "u": ["שקיעה-15"]}})
+
+    def test_only_changed_times_are_marked(self):
+        rows = [row(1, "a", 1, slots={M: [{"t": "19:36", "n": "אולם גדול"}, {"t": "21:00"}]})]
+        self.assertEqual(run(rows)["shuls"][0]["slots"][M]["u"], ["21:00"])
+        rows = [row(1, "a", 1, slots={M: [{"t": "19:36", "n": "אולם קטן"}]})]  # שינוי בהערה בלבד: אישור, לא מסומן
+        self.assertEqual(run(rows)["shuls"][0]["slots"][M]["u"], [])
+        rows = [row(1, "a", 1, slots={M: [{"t": "19:40", "n": "אולם גדול"}, {"t": "נץ"}]})]
+        self.assertEqual(run(rows)["shuls"][0]["slots"][M]["u"], ["נץ", "19:40"])
 
     def test_newest_wins_when_equal(self):
         self.assertEqual(times(run([row(1, "a", 1, times=["16:20"]), row(2, "b", 2, times=["16:25"])])), ["16:25"])

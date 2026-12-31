@@ -62,8 +62,10 @@ public class MainActivity extends BaseActivity {
     private static final String KEY_DEFAULT_FILTER = "default_filter";
     private static final String KEY_UPDATE_VERSION = "update_version";   // "1.N" של העדכון האחרון שנמצא
     private static final String KEY_UPDATE_URL = "update_url";
+    private static final String KEY_UPDATE_APK = "update_apk";       // קובץ ה-APK בשחרור (להורדה מתוך האפליקציה)
+    private static final String KEY_UPDATE_SIZE = "update_size";
     private static final String KEY_UPDATE_DISMISSED = "update_dismissed"; // מספר הגרסה האחרונה שנדחתה ("אח\"כ")
-    private static final String DEFAULT_RELEASES_URL =
+    static final String DEFAULT_RELEASES_URL =
             "https://github.com/YairDaniel11/minyanim-krovim/releases/latest";
 
     private static final String FILTER_NEAR = "near";
@@ -1559,11 +1561,13 @@ public class MainActivity extends BaseActivity {
         findViewById(R.id.btnUpdateDownload).setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) {
                 String url = viewPrefs().getString(KEY_UPDATE_URL, "");
-                if (url.length() == 0) url = DEFAULT_RELEASES_URL;
-                try {
-                    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-                } catch (Exception ex) {
-                    Toast.makeText(MainActivity.this, R.string.main_update_open_failed, Toast.LENGTH_SHORT).show();
+                String apk = viewPrefs().getString(KEY_UPDATE_APK, "");
+                // עדכון מתוך האפליקציה: הורדה והתקנה. בלי קובץ בשחרור - עמוד השחרור בדפדפן, כמו קודם
+                if (apk.length() > 0) {
+                    ApkUpdater.start(MainActivity.this, apk, viewPrefs().getLong(KEY_UPDATE_SIZE, 0),
+                            viewPrefs().getString(KEY_UPDATE_VERSION, ""), url);
+                } else {
+                    ApkUpdater.openPage(MainActivity.this, url);
                 }
             }
         });
@@ -1581,12 +1585,13 @@ public class MainActivity extends BaseActivity {
     private void checkForUpdate() {
         updateBannerView();
         UpdateChecker.checkAutomatically(this, new UpdateChecker.Callback() {
-            @Override public void onResult(boolean hasNew, String versionName, String releaseUrl) {
+            @Override public void onResult(boolean hasNew, String versionName, String releaseUrl, String apkUrl, long apkSize) {
                 SharedPreferences.Editor ed = viewPrefs().edit();
                 if (hasNew) {
-                    ed.putString(KEY_UPDATE_VERSION, versionName).putString(KEY_UPDATE_URL, releaseUrl);
+                    ed.putString(KEY_UPDATE_VERSION, versionName).putString(KEY_UPDATE_URL, releaseUrl)
+                            .putString(KEY_UPDATE_APK, apkUrl).putLong(KEY_UPDATE_SIZE, apkSize);
                 } else {
-                    ed.remove(KEY_UPDATE_VERSION).remove(KEY_UPDATE_URL);
+                    ed.remove(KEY_UPDATE_VERSION).remove(KEY_UPDATE_URL).remove(KEY_UPDATE_APK).remove(KEY_UPDATE_SIZE);
                 }
                 ed.apply();
                 if (!isGone()) updateBannerView();
