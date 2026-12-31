@@ -26,6 +26,12 @@ def screen():
     sh('am force-stop ' + APP); print(sh('am start -W -n %s/.AreaActivity' % APP)); time.sleep(4)
     print('top:', re.findall(r'mFocusedActivity.*|mResumedActivity.*|topResumedActivity.*', sh('dumpsys activity activities'))[:2], len(nodes()), 'nodes')
     os.makedirs('shots', exist_ok=True); open('shots/start-%d.png' % time.time(), 'wb').write(subprocess.run(['adb','exec-out','screencap -p'],stdout=subprocess.PIPE).stdout)
+q = lambda t: re.sub(r'[^\x00-\x7f]', '?', t)
+API = int(sh('getprop ro.build.version.sdk'))
+OLD = API < 23
+def has(want, got):
+    got = got or ''
+    return any(w in got or (OLD and q(w) in got) for w in want.split('|'))
 fails = 0
 import atexit; atexit.register(lambda: print(adb('logcat','-d','*:E')[-6000:]) if fails else None)
 def check(name, want, got):
@@ -37,7 +43,7 @@ def settle(limit=60):
     t = time.time(); last = ''; seen = set()
     while time.time() - t < limit:
         last = status() or ''; seen.add(last)
-        if not re.search('מתחבר|בודק|מוריד דרך|צריך לאשר', last): return last, seen
+        if last and not has('מתחבר לגשר|בודק אם יש|מוריד דרך|צריך לאשר את', last): return last, seen
     return last, seen
 def press(): tap(show('btnBridge'))
 adb('root'); time.sleep(3); adb('wait-for-device')
@@ -45,23 +51,23 @@ print(adb('install', '-r', '-g', sys.argv[1]) if int(sh('getprop ro.build.versio
 screen(); check('hidden without the bridge', lambda x: x == (True, True), (show('btnDownload') is not None, find('btnBridge') is None))
 print(adb('install', '-r', sys.argv[2]))
 mode('nocomputer'); screen()
-check('shown with the bridge', lambda x: x and 'לטלפון בלי אינטרנט' in x, status())
+check('shown with the bridge', lambda x: x and has('לטלפון בלי אינטרנט', x), status())
 press(); time.sleep(3)
 check('approval screen', lambda x: x, find(text='APPROVE_ME') is not None)
-sh('input keyevent 4'); check('refused', lambda x: 'בלי אישור' in x, settle()[0])
+sh('input keyevent 4'); check('refused', lambda x: has('בלי אישור', x), settle()[0])
 press(); time.sleep(3); tap(find(text='APPROVE_ME')); time.sleep(1)
-check('approved, no computer', lambda x: 'אין מחשב מחובר' in x, settle()[0])
+check('approved, no computer', lambda x: has('אין מחשב מחובר', x), settle()[0])
 date = lambda: (show('tvDataInfo').get('text'))
 before = date()
 for m, w in (('html', 'JSON'), ('404', 'לא נמצא'), ('cut', 'החיבור למחשב נקטע'), ('die', 'נקטע|נסגר'), ('old', 'כבר מעודכנים')):
     mode(m); adb('logcat', '-c'); press(); r, seen = settle()
-    check(m, lambda x: re.search(w, x), r); check(m + ' kept the data', lambda x: x == before, date())
+    check(m, lambda x: has(w, x), r); check(m + ' kept the data', lambda x: x == before, date())
     print('   ', re.findall(r'served .*', adb('logcat', '-d', '-s', 'FAKE:I')), sorted(seen)); time.sleep(3)
 mode('ok'); adb('logcat', '-c'); press(); r, seen = settle(90)
-check('updated', lambda x: '2099-01-01' in x and 'עודכנו' in x, r); check('new date shown', lambda x: '2099-01-01' in x, date())
+check('updated', lambda x: '2099-01-01' in x and has('עודכנו', x), r); check('new date shown', lambda x: '2099-01-01' in x, date())
 print('   ', re.findall(r'served .*', adb('logcat', '-d', '-s', 'FAKE:I')), sorted(seen))
 check('community saved', lambda x: '2099-01-02' in x, sh('head -c 200 /data/data/%s/files/community.json' % APP))
-press(); check('again: up to date', lambda x: 'כבר מעודכנים' in x, settle()[0])
+press(); check('again: up to date', lambda x: has('כבר מעודכנים', x), settle()[0])
 # מקשים בלבד: יורדים עם החץ עד הכפתור, אישור, והפוקוס נשאר עליו
 screen(); foc = lambda: [n.get('resource-id').split('/')[-1] for n in nodes() if n.get('focused') == 'true']
 for i in range(20):
@@ -69,8 +75,34 @@ for i in range(20):
     if foc() == ['btnBridge']: break
 check('reached by keys', lambda x: x == ['btnBridge'], foc())
 adb('logcat', '-c'); sh('input keyevent 66'); r = settle()[0]
-check('works by keys', lambda x: 'כבר מעודכנים' in x, r); check('focus stays', lambda x: x == ['btnBridge'], foc())
+check('works by keys', lambda x: has('כבר מעודכנים', x), r); check('focus stays', lambda x: x == ['btnBridge'], foc())
 mode('ok'); press(); sh('input keyevent 4'); time.sleep(8)
 check('left in the middle: no crash', lambda x: 'FATAL' not in x, '\n'.join(l for l in adb('logcat', '-d').splitlines() if 'FATAL' in l or APP + '.' in l and 'at ' in l)[:1500])
-os.makedirs('shots', exist_ok=True); screen(); show('tvBridge'); open('shots/area-%s.png' % sh('getprop ro.build.version.sdk').strip(), 'wb').write(subprocess.run(['adb','exec-out','screencap -p'],stdout=subprocess.PIPE).stdout)
+# ---- הגשר האמיתי ----
+def shot(name): os.makedirs('shots', exist_ok=True); open('shots/%s-%d.png' % (name, API), 'wb').write(subprocess.run(['adb','exec-out' if API >= 21 else 'shell','screencap -p'],stdout=subprocess.PIPE).stdout)
+def texts(): return [((n.get('text') or n.get('content-desc') or ''), n.get('package')) for n in nodes() if n.get('text') or n.get('content-desc')]
+def top(): return ' '.join(re.findall(r'(?:mFocusedActivity|mResumedActivity|topResumedActivity)[^\n]*', sh('dumpsys activity activities'))[:1])
+print(adb('uninstall', 'com.btbridge.app')); sh('pm clear ' + APP)
+if len(sys.argv) > 3:
+    print(adb('install', '-r', sys.argv[3])); print(re.findall(r'versionName=\S+', sh('dumpsys package com.btbridge.app'))[:1])
+    screen(); check('REAL shown', lambda x: has('לטלפון בלי אינטרנט', x), status())
+    press(); time.sleep(6); shot('real-approve'); print(top()); print(texts())
+    check('REAL approval screen', lambda x: 'AppApproveActivity' in x, top())
+    sh('input keyevent 4'); check('REAL refused', lambda x: has('בלי אישור', x), settle()[0])
+    press(); time.sleep(5)
+    b = [n for n in nodes() if (n.get('text') or '') in ('אשר', q('אשר'))]
+    check('REAL approve button', lambda x: x, len(b) == 1)
+    if b: tap(b[0]); time.sleep(3)
+    r, seen = settle(); check('REAL approved, no computer', lambda x: has('אין מחשב מחובר', x), r); print(sorted(seen))
+    press(); time.sleep(1); r, seen = settle(); check('REAL second time: no question', lambda x: has('אין מחשב מחובר', x), r); print(sorted(seen), top())
+    sh('am force-stop com.btbridge.app'); press(); check('REAL closed bridge is opened by itself', lambda x: has('אין מחשב מחובר', x), settle()[0])
+    # מקשים בלבד במסך האישור
+    adb('uninstall', 'com.btbridge.app'); adb('install', '-r', sys.argv[3]); screen(); press(); time.sleep(5)
+    for i in range(12):
+        f = [n for n in nodes() if n.get('focused') == 'true']
+        if f and any((d.get('text') or '') in ('אשר', q('אשר')) for d in f[0].iter()): break
+        sh('input keyevent 20')
+    print('focused:', [(d.get('text'), d.get('class')) for n in nodes() if n.get('focused') == 'true' for d in n.iter()])
+    sh('input keyevent 66'); time.sleep(3); check('REAL approved by keys', lambda x: has('אין מחשב מחובר', x), settle()[0])
+    crash = [l for l in adb('logcat', '-d').splitlines() if 'FATAL' in l]; check('REAL no crash', lambda x: not x, crash); shot('real-end')
 sys.exit(1 if fails else 0)
