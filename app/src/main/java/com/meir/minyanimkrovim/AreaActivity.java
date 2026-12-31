@@ -30,7 +30,9 @@ public class AreaActivity extends BaseActivity {
     private static final int REQUEST_STORAGE_PERM = 2005;
 
     private TextView tvCurrent, tvCount, tvDataInfo;
-    private Button btnRadius, btnDownload;
+    private TextView tvBridge;
+    private Button btnRadius, btnDownload, btnBridge;
+    private BridgeUpdater bridge; // null כשלא מעדכנים דרך גשר בלוטוס
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -81,6 +83,11 @@ public class AreaActivity extends BaseActivity {
         });
         btnDownload.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View v) { startDownload(); }
+        });
+        tvBridge = (TextView) findViewById(R.id.tvBridge);
+        btnBridge = (Button) findViewById(R.id.btnBridge);
+        btnBridge.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) { startBridge(); }
         });
     }
 
@@ -160,6 +167,33 @@ public class AreaActivity extends BaseActivity {
         });
     }
 
+    /** עדכון דרך המחשב, בלי אינטרנט בטלפון. התוצאה נשארת כתובה מעל הכפתור. */
+    private void startBridge() {
+        if (bridge != null || !btnDownload.isEnabled()) return; // לא מכבים את הכפתור: במקשים הפוקוס היה קופץ
+        btnDownload.setEnabled(false);
+        bridge = new BridgeUpdater(this, new BridgeUpdater.Callback() {
+            @Override public void onStatus(String text) { tvBridge.setText(text); }
+            @Override public void onSuccess(boolean updated, String generated) {
+                bridgeDone(updated ? getString(R.string.area_download_updated, generated) : getString(R.string.area_download_uptodate));
+            }
+            @Override public void onError(String message) { bridgeDone(message); }
+        });
+        bridge.start();
+    }
+
+    private void bridgeDone(String text) {
+        bridge = null;
+        btnDownload.setEnabled(true);
+        tvBridge.setText(text);
+        refresh();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (bridge != null) { bridge.cancel(); bridge = null; }
+        super.onDestroy();
+    }
+
     // ---- טעינת קובץ נתונים ארצי שהועתק מהמחשב (אותה גישה כמו בהגדרות: בורר מערכת / דפדפן פנימי) ----
 
     private void openDataFilePicker() {
@@ -237,6 +271,10 @@ public class AreaActivity extends BaseActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == BridgeUpdater.REQUEST_APPROVE) {
+            if (bridge != null) bridge.onApprovalResult(resultCode == RESULT_OK);
+            return;
+        }
         if (requestCode == REQUEST_OPEN_DATA && resultCode == RESULT_OK && data != null && data.getData() != null) {
             importDataFile(data.getData());
         } else if (requestCode == REQUEST_BROWSE_DATA && resultCode == RESULT_OK && data != null) {
@@ -275,6 +313,9 @@ public class AreaActivity extends BaseActivity {
         String used = MinyanDataStore.nationalGenerated(this);
         tvDataInfo.setText(getString(R.string.area_data_info, used.length() == 0 ? "?" : used,
                 used.equals(embedded) ? getString(R.string.area_data_src_embedded) : getString(R.string.area_data_src_downloaded)));
+        int hasBridge = BridgeUpdater.isInstalled(this) ? View.VISIBLE : View.GONE;
+        btnBridge.setVisibility(hasBridge);
+        tvBridge.setVisibility(hasBridge);
         if (btnDownload.isEnabled()) btnDownload.setText(R.string.area_download);
     }
 }

@@ -35,7 +35,7 @@ public final class CommunityData {
     private static final long AUTO_INTERVAL_MS = 6L * 60 * 60 * 1000;
     /** עדכון ישן מזה מוצג עם "כדאי לוודא" (השעות משתנות בין קיץ לחורף). */
     static final int OLD_DAYS = 90;
-    private static final Pattern UPDATED = Pattern.compile("\"updated\"\\s*:\\s*\"([^\"]+)\"");
+    static final Pattern UPDATED = Pattern.compile("\"updated\"\\s*:\\s*\"([^\"]+)\"");
     private static volatile boolean running;
 
     private CommunityData() { }
@@ -162,7 +162,14 @@ public final class CommunityData {
 
     /** מוריד ושומר אם חדש יותר. לקרוא מחוט רקע. מחזיר true אם נשמר. */
     static boolean download(Context c) throws IOException {
-        String json = DataDownloader.fetch(URL);
+        return save(c, DataDownloader.fetch(URL));
+    }
+
+    /** תאריך העדכון של מה שיש עכשיו ("" אם אין). */
+    static String updated(Context c) { return readUpdated(best(c)); }
+
+    /** בודק ושומר אם חדש יותר. לקרוא מחוט רקע. מחזיר true אם נשמר. */
+    static boolean save(Context c, String json) throws IOException {
         try {
             if (new JSONObject(json).optJSONArray("shuls") == null) throw new IOException("community");
         } catch (JSONException e) {
