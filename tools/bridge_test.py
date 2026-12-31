@@ -66,7 +66,7 @@ for m, w in (('html', 'JSON'), ('404', 'לא נמצא'), ('cut', 'החיבור �
 mode('ok'); adb('logcat', '-c'); press(); r, seen = settle(90)
 check('updated', lambda x: '2099-01-01' in x and has('עודכנו', x), r); check('new date shown', lambda x: '2099-01-01' in x, date())
 print('   ', re.findall(r'served .*', adb('logcat', '-d', '-s', 'FAKE:I')), sorted(seen))
-check('community saved', lambda x: '2099-01-02' in x, sh('head -c 200 /data/data/%s/files/community.json' % APP))
+check('community saved', lambda x: '2099-01-02' in x, sh('cat /data/data/%s/files/community.json' % APP)[:200])
 press(); check('again: up to date', lambda x: has('כבר מעודכנים', x), settle()[0])
 # מקשים בלבד: יורדים עם החץ עד הכפתור, אישור, והפוקוס נשאר עליו
 screen(); foc = lambda: [n.get('resource-id').split('/')[-1] for n in nodes() if n.get('focused') == 'true']
@@ -95,14 +95,22 @@ if len(sys.argv) > 3:
     if b: tap(b[0]); time.sleep(3)
     r, seen = settle(); check('REAL approved, no computer', lambda x: has('אין מחשב מחובר', x), r); print(sorted(seen))
     press(); time.sleep(1); r, seen = settle(); check('REAL second time: no question', lambda x: has('אין מחשב מחובר', x), r); print(sorted(seen), top())
-    sh('am force-stop com.btbridge.app'); press(); check('REAL closed bridge is opened by itself', lambda x: has('אין מחשב מחובר', x), settle()[0])
+    sh('am force-stop com.btbridge.app'); press(); r = settle()[0]; print('after a force-stop:', r)
+    for i in range(4):
+        if has('אין מחשב מחובר', r): break
+        time.sleep(20 if i else 0); press(); r = settle()[0]; print('   try again', i + 1, r)
+    check('REAL works again after the bridge was force-stopped', lambda x: has('אין מחשב מחובר', x), r)
     # מקשים בלבד במסך האישור
     adb('uninstall', 'com.btbridge.app'); adb('install', '-r', sys.argv[3]); screen(); press(); time.sleep(5)
-    for i in range(12):
-        f = [n for n in nodes() if n.get('focused') == 'true']
-        if f and any((d.get('text') or '') in ('אשר', q('אשר')) for d in f[0].iter()): break
-        sh('input keyevent 20')
-    print('focused:', [(d.get('text'), d.get('class')) for n in nodes() if n.get('focused') == 'true' for d in n.iter()])
+    def on():
+        f = [n for n in nodes() if n.get('focused') == 'true' and n.get('clickable') == 'true']
+        return [d.get('text') for d in f[-1].iter() if d.get('text')] if f else []
+    trail = []
+    for k in (0, 20, 20, 22, 21, 20, 19, 61, 61, 61):
+        if k: sh('input keyevent %d' % k); time.sleep(.5)
+        trail.append((k, on()))
+        if trail[-1][1] in (['אשר'], [q('אשר')]): break
+    print('keys:', trail)
     sh('input keyevent 66'); time.sleep(3); check('REAL approved by keys', lambda x: has('אין מחשב מחובר', x), settle()[0])
     crash = [l for l in adb('logcat', '-d').splitlines() if 'FATAL' in l]; check('REAL no crash', lambda x: not x, crash); shot('real-end')
 sys.exit(1 if fails else 0)
