@@ -1,13 +1,32 @@
 {
  "format": 1,
- "updated": "2026-12-30T23:44:55Z",
+ "updated": "2026-12-31T15:26:59Z",
  "form": "1FAIpQLSfHag284mRh0jtpxOrG2OrL6ashD8HYVqd0uFTmNoMWjVwPoQ",
  "entry": "360879275",
  "sheet": "18iM9fQZDoqCq7VzRVGwJtqjPznRrgprs_akuvGEIss0",
  "shuls": [
   {
+   "id": "2813339",
+   "slots": {
+    "weekday.mincha": {
+     "v": [],
+     "date": "2026-12-31",
+     "by": 2,
+     "base": "01:00,16:23",
+     "u": []
+    }
+   }
+  },
+  {
    "id": "7002123",
    "slots": {
+    "weekday.shacharit": {
+     "v": [],
+     "date": "2026-12-31",
+     "by": 2,
+     "base": "07:00",
+     "u": []
+    },
     "weekday.arvit": {
      "v": [
       {
@@ -125,13 +144,27 @@
        "n": "שטיבל"
       }
      ],
-     "date": "2026-12-30",
+     "date": "2026-12-31",
      "by": 1,
      "base": "07:00,07:15,07:30,08:00,08:15,08:30,08:45,09:00",
      "u": [
       "נץ",
       "09:15"
      ]
+    }
+   }
+  },
+  {
+   "id": "7013338",
+   "slots": {
+    "weekday.mincha": {
+     "v": [
+      "16:28"
+     ],
+     "date": "2026-12-31",
+     "by": 1,
+     "base": "13:00,16:28",
+     "u": []
     }
    }
   },
