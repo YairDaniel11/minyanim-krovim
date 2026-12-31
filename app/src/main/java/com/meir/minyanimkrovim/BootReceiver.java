@@ -37,6 +37,8 @@ public class BootReceiver extends BroadcastReceiver {
                     ReminderStore.rescheduleAll(app);
                     // הווידג'ט מטפל בעצמו ב-TIME_SET/TIMEZONE_CHANGED (בלי לולאה) - כאן רק אחרי אתחול/עדכון
                     if (full || exactPermChange) MinyanWidgetProvider.reschedule(app);
+                    // העדכון הותקן: קובץ ה-APK שהורד מתוך האפליקציה כבר לא נחוץ
+                    if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) ApkUpdater.clean(app);
                 } catch (Exception ignored) {
                 } finally {
                     if (pending != null) pending.finish();

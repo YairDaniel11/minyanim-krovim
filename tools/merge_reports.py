@@ -11,6 +11,7 @@
   * מחיקה (תפילה בלי שעות, או בית כנסת שנסגר) נכנסת רק אחרי שני אנשים שונים.
   * "להחזיר למקור" הוא קול בעד השעות של נדרים, ונספר כמו כל דיווח.
   * דיווח שזהה למקור הוא אישור: השעות וההערות של נדרים נשארות, ורק נרשם תאריך.
+  * לכל תפילה נשמרת ב-"u" רשימת השעות שמשתמשים הוסיפו או שינו, כדי שרק הן יסומנו "עודכן ע"י המשתמשים".
   * אם נדרים עצמם שינו את התפילה אחרי הדיווח - הנתון שלהם חדש יותר, והדיווח מפסיק לחול.
   * בית כנסת חדש נכנס מדיווח אחד. שם דומה באותו מקום = אותו בית כנסת, ולא כפילות.
   * דיווח לא תקין (שעה, מיקום מחוץ לארץ, קישור או טלפון בשם) נזרק. עד LIMIT_SHUL דיווחים ביום לבית כנסת, ועד LIMIT_ALL בסך הכול.
@@ -150,6 +151,24 @@ def fingerprint(v):
     return ",".join(sorted({(x["t"] if isinstance(x, dict) else x) for x in v}))
 
 
+def changed_times(value, official):
+    """השעות שמשתמשים הוסיפו או שינו (שעה או הערה) לעומת נדרים. רק הן מסומנות באפליקציה "עודכן ע"י המשתמשים"."""
+    def pair(x):
+        t, n = (x.get("t", ""), x.get("n") or "") if isinstance(x, dict) else (x, "")
+        try:
+            n = clean_note(n)
+        except ValueError:
+            pass
+        return t, n
+    have = {pair(x) for x in official}
+    out = []
+    for x in value or []:
+        t, n = pair(x)
+        if (t, n) not in have and t not in out:
+            out.append(t)
+    return out
+
+
 def latest_per_person(reports):
     last = {}
     for r in sorted(reports, key=lambda r: (r["t"], r["r"])):
@@ -228,6 +247,9 @@ def merge(official, previous, rows):
             slots[slot] = {"v": value, "date": r["t"].strftime("%Y-%m-%d"), "by": count, "base": base}
             if value and fingerprint(value) == now:
                 del slots[slot]["v"]  # אישור שהשעות נכונות: רק התאריך חדש, וההערות של נדרים נשארות
+                slots[slot]["u"] = []
+            else:
+                slots[slot]["u"] = changed_times(value, official_slot(shuls.get(sid), slot))
         closes = latest_per_person(rs)
         if len(closes) >= 2 and all(r["kind"] == "close" for r in closes[-2:]):
             rec["closed"] = closes[-1]["t"].strftime("%Y-%m-%d")

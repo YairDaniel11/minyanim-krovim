@@ -23,7 +23,8 @@ import java.util.regex.Pattern;
 /**
  * עדכוני המשתמשים (data/community.json): שעות שמשתמשים תיקנו ובתי כנסת שהוסיפו באתר או באפליקציה.
  * הקובץ נבנה ב-GitHub פעם בשעה מהדיווחים (tools/merge_reports.py). הקובץ של נדרים פלוס לא משתנה: העדכונים
- * מונחים מעליו בזיכרון, בטעינה (apply), ולכל תפילה שעודכנה נשמר התאריך - שדה "cu" של בית הכנסת.
+ * מונחים מעליו בזיכרון, בטעינה (apply), ולכל תפילה שעודכנה נשמר התאריך - שדה "cu" של בית הכנסת, ובשדה "cut"
+ * השעות שמשתמשים הוסיפו או שינו בה, כדי שרק הן יסומנו "עודכן ע"י המשתמשים" (ולא כל המניינים של התפילה).
  */
 public final class CommunityData {
 
@@ -77,7 +78,7 @@ public final class CommunityData {
         if (slots == null) return;
         JSONObject prayers = shul.optJSONObject("prayers");
         if (prayers == null) shul.put("prayers", prayers = new JSONObject());
-        JSONObject dates = new JSONObject();
+        JSONObject dates = new JSONObject(), only = new JSONObject();
         for (Iterator<String> it = slots.keys(); it.hasNext(); ) {
             String key = it.next();
             int dot = key.indexOf('.');
@@ -91,8 +92,11 @@ public final class CommunityData {
                 d.put(prayer, v);
             }
             dates.put(key, s.optString("date", ""));
+            JSONArray u = s.optJSONArray("u"); // השעות שמשתמשים הוסיפו או שינו; בלי u (קובץ ישן) = כל התפילה
+            if (u != null) only.put(key, u);
         }
         shul.put("cu", dates);
+        if (only.length() > 0) shul.put("cut", only);
     }
 
     /** "2026-12-27" -> "27.12.26"; טקסט לא מוכר מוחזר כמות שהוא. */

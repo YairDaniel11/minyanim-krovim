@@ -250,9 +250,13 @@
     <string name="main_reminder_title">צא מהבית</string>
     <string name="main_reminder_text">מניין %1$s ב%2$s מתחיל בעוד %3$d דקות (%4$s)</string>
     <string name="main_update_available">גרסה %1$s זמינה</string>
-    <string name="main_update_download">הורדה</string>
+    <string name="main_update_download">עדכון</string>
     <string name="main_update_later">אח\"כ</string>
     <string name="main_update_open_failed">לא ניתן לפתוח את הקישור</string>
+    <string name="update_downloading">מוריד את גרסה %1$s</string>
+    <string name="update_cancel">ביטול</string>
+    <string name="update_failed">ההורדה לא הצליחה. פותח את עמוד הגרסה בדפדפן.</string>
+    <string name="update_allow_install">צריך לאשר פעם אחת התקנת עדכונים. אשרו במסך שנפתח, חזרו ולחצו שוב על עדכון (הקובץ כבר הורד).</string>
 
     <!-- ערכות נושא -->
     <string name="theme_pick_palette">בחירת ערכה</string>
@@ -523,6 +527,9 @@
     <string name="report_delete">מחיקה</string>
     <string name="report_kind">איך נקבעת השעה?</string>
     <string name="report_kind_fixed">שעה קבועה</string>
+    <string name="report_kind_netz">נץ החמה</string>
+    <string name="report_kind_before_sunset_20">20 דק\' לפני השקיעה</string>
+    <string name="report_kind_after_sunset_20">20 דק\' אחרי השקיעה</string>
     <string name="report_kind_before_sunset">דקות לפני השקיעה</string>
     <string name="report_kind_after_sunset">דקות אחרי השקיעה</string>
     <string name="report_kind_before_sunrise">דקות לפני הנץ</string>

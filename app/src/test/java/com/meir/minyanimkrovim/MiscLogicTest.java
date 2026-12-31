@@ -89,6 +89,17 @@ public class MiscLogicTest {
         assertTrue(a.sameShul(new MinyanEntry(null, "שם", "", "arvit", "weekday", 1, null)));
     }
 
+    // ------------------------------------------------------------------ עדכון מתוך האפליקציה
+
+    @Test public void apkDownloadOnlyFromOurReleases() {
+        assertTrue(UpdateChecker.isOurDownload("https://github.com/YairDaniel11/minyanim-krovim/releases/download/build-29/minyanim-krovim-1.29-release.apk"));
+        assertFalse(UpdateChecker.isOurDownload("https://evil.example/minyanim-krovim-1.29-release.apk"));
+        assertFalse(UpdateChecker.isOurDownload("https://github.com/YairDaniel11/minyanim-krovim/releases/download/x/../../a.apk"));
+        assertFalse(UpdateChecker.isOurDownload(null));
+        assertEquals("minyanim-krovim-1.29.apk", ApkUpdater.fileName("1.29"));
+        assertEquals("minyanim-krovim-1.29.apk", ApkUpdater.fileName("../1.29/x"));
+    }
+
     // ------------------------------------------------------------------ UpdateChecker.lastNumber
 
     @Test
